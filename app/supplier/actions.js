@@ -21,6 +21,44 @@ function validasiUrlFoto(nilai) {
   return null;
 }
 
+function ambilDaftarFotoTambahan(formData) {
+  const mentah = formData.getAll("foto_tambahan");
+  const hasil = [];
+  const unik = new Set();
+
+  for (const item of mentah) {
+    const teks = String(item ?? "").trim();
+    if (!teks) continue;
+    const urlValid = validasiUrlFoto(teks);
+    if (!urlValid) {
+      return { error: "Setiap URL foto tambahan harus berupa https:// atau path diawali /.", urls: [] };
+    }
+    if (!unik.has(urlValid)) {
+      unik.add(urlValid);
+      hasil.push(urlValid);
+    }
+  }
+
+  return { error: null, urls: hasil.slice(0, 8) };
+}
+
+async function sinkronFotoTambahan(supabase, produkId, urls) {
+  try {
+    await supabase.from("produk_foto").delete().eq("produk_id", produkId);
+    if (urls.length > 0) {
+      await supabase.from("produk_foto").insert(
+        urls.map((url, idx) => ({
+          produk_id: produkId,
+          url,
+          urutan: idx,
+        }))
+      );
+    }
+  } catch {
+    // Abaikan bila tabel produk_foto belum dijalankan di Supabase.
+  }
+}
+
 export async function tambahProduk(stateSebelumnya, formData) {
   const auth = await requireActionRole("supplier");
   if (!auth.ok) {
@@ -80,6 +118,10 @@ export async function tambahProduk(stateSebelumnya, formData) {
   if (!fotoUrl) {
     errors.foto_url = "Link foto harus berupa URL https:// atau path internal yang diawali /.";
   }
+  const fotoTambahan = ambilDaftarFotoTambahan(formData);
+  if (fotoTambahan.error) {
+    errors.foto_tambahan = fotoTambahan.error;
+  }
 
   if (Object.keys(errors).length > 0) {
     return {
@@ -89,20 +131,24 @@ export async function tambahProduk(stateSebelumnya, formData) {
     };
   }
 
-  const { error } = await supabase.from("produk").insert({
-    supplier_id: supplier.id,
-    nama: values.nama,
-    kategori: values.kategori,
-    satuan: values.satuan,
-    harga,
-    harga_grosir: hargaGrosir,
-    target_kuota: targetKuota,
-    kuota_terkumpul: 0,
-    dp_persen: dpPersen,
-    foto_url: fotoUrl,
-    deskripsi: values.deskripsi,
-    status_tayang: "menunggu_izin",
-  });
+  const { data: produkBaru, error } = await supabase
+    .from("produk")
+    .insert({
+      supplier_id: supplier.id,
+      nama: values.nama,
+      kategori: values.kategori,
+      satuan: values.satuan,
+      harga,
+      harga_grosir: hargaGrosir,
+      target_kuota: targetKuota,
+      kuota_terkumpul: 0,
+      dp_persen: dpPersen,
+      foto_url: fotoUrl,
+      deskripsi: values.deskripsi,
+      status_tayang: "menunggu_izin",
+    })
+    .select("id")
+    .single();
 
   if (error) {
     return {
@@ -110,6 +156,10 @@ export async function tambahProduk(stateSebelumnya, formData) {
       errors: {},
       values,
     };
+  }
+
+  if (produkBaru?.id && fotoTambahan.urls.length > 0) {
+    await sinkronFotoTambahan(supabase, produkBaru.id, fotoTambahan.urls);
   }
 
   revalidatePath("/supplier");
@@ -176,6 +226,10 @@ export async function ubahProduk(produkId, stateSebelumnya, formData) {
   const fotoUrl = validasiUrlFoto(values.foto_url);
   if (!fotoUrl) {
     errors.foto_url = "Link foto harus berupa URL https:// atau path internal yang diawali /.";
+  }
+  const fotoTambahan = ambilDaftarFotoTambahan(formData);
+  if (fotoTambahan.error) {
+    errors.foto_tambahan = fotoTambahan.error;
   }
 
   let dataUpdate;
@@ -250,6 +304,8 @@ export async function ubahProduk(produkId, stateSebelumnya, formData) {
       values,
     };
   }
+
+  await sinkronFotoTambahan(supabase, idProduk, fotoTambahan.urls);
 
   revalidatePath("/supplier");
   revalidatePath("/admin");

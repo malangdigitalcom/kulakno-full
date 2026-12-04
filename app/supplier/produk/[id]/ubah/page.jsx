@@ -28,6 +28,19 @@ export default async function HalamanUbahBarangSupplier({ params }) {
     notFound();
   }
 
+  let fotoTambahanAwal = [];
+  try {
+    const { data: dataFoto } = await supabase
+      .from("produk_foto")
+      .select("url")
+      .eq("produk_id", produk.id)
+      .order("urutan", { ascending: true })
+      .order("id", { ascending: true });
+    fotoTambahanAwal = (dataFoto ?? []).map((f) => f.url).filter(Boolean);
+  } catch {
+    fotoTambahanAwal = [];
+  }
+
   const bolehUbah =
     supplier.status_verifikasi === "terverifikasi" && supplier.izin_upload === true;
   const ubahDenganId = ubahProduk.bind(null, produk.id);
@@ -57,6 +70,7 @@ export default async function HalamanUbahBarangSupplier({ params }) {
       ) : (
         <FormProduk
           produk={produk}
+          fotoTambahanAwal={fotoTambahanAwal}
           action={ubahDenganId}
           labelTombol="Simpan perubahan"
           batalHref="/supplier"

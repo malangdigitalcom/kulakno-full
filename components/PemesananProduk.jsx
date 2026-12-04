@@ -4,6 +4,7 @@ import { useState } from "react";
 import TombolWhatsApp from "@/components/TombolWhatsApp";
 import { formatRupiah } from "@/lib/format";
 import { hitungPembayaranDpCod } from "@/lib/kalkulasi";
+import { hitungKuota } from "@/lib/kuota";
 import { hitungRingkasanKuota } from "@/lib/produk";
 
 export default function PemesananProduk({
@@ -12,7 +13,8 @@ export default function PemesananProduk({
   namaToko,
   children,
 }) {
-  const { sisaSlot, hargaGrosir, satuan } = hitungRingkasanKuota(produk);
+  const { hargaGrosir, satuan } = hitungRingkasanKuota(produk);
+  const { sisaSlot, bisaDipesan, label: labelKuota } = hitungKuota(produk);
   const daftarVarianKemasan = String(produk?.varian_kemasan ?? "")
     .split(",")
     .map((v) => v.trim())
@@ -21,7 +23,7 @@ export default function PemesananProduk({
   const [jumlah, setJumlah] = useState(1);
   const [varianTerpilih, setVarianTerpilih] = useState(daftarVarianKemasan[0] ?? "");
 
-  const nonaktif = sisaSlot <= 0 || produk?.status_tayang === "nonaktif";
+  const nonaktif = !bisaDipesan;
   const maksQty = Math.max(1, sisaSlot);
   const qtyValid = Math.min(maksQty, Math.max(1, Number(jumlah) || 1));
 
@@ -38,6 +40,11 @@ export default function PemesananProduk({
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-garis bg-latar p-4">
+      {nonaktif && (
+        <p role="status" className="rounded-lg border border-garis bg-permukaan px-3 py-2 text-xs font-semibold text-bahaya">
+          Status barang: {labelKuota}
+        </p>
+      )}
       {daftarVarianKemasan.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-semibold text-teks-lembut">Pilih varian kemasan</span>

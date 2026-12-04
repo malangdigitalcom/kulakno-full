@@ -3,7 +3,7 @@ import FilterKatalog from "@/components/FilterKatalog";
 import KartuProduk from "@/components/KartuProduk";
 import NavDashboard from "@/components/NavDashboard";
 import Paginasi, { buatUrlHalaman } from "@/components/Paginasi";
-import { ambilKatalogPublik } from "@/lib/katalog";
+import { ambilIdProdukTerlaris, ambilKatalogPublik } from "@/lib/katalog";
 import { requireRole } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -16,21 +16,28 @@ export default async function HalamanDashboardUmkm({ searchParams }) {
   const urut = String(sp?.urut ?? "rekomendasi").trim();
   const halamanReq = Math.max(1, Number.parseInt(String(sp?.halaman ?? "1"), 10) || 1);
 
-  const {
-    daftarProduk,
-    daftarKategori,
-    totalProduk,
-    halaman,
-    totalHalaman,
-    urut: urutValid,
-    pesanError,
-  } = await ambilKatalogPublik({
-    q,
-    kategori,
-    urut,
-    halaman: halamanReq,
-    perHalaman: 12,
-  });
+  const [
+    {
+      daftarProduk,
+      daftarKategori,
+      totalProduk,
+      halaman,
+      totalHalaman,
+      urut: urutValid,
+      pesanError,
+    },
+    terlarisIds,
+  ] = await Promise.all([
+    ambilKatalogPublik({
+      q,
+      kategori,
+      urut,
+      halaman: halamanReq,
+      perHalaman: 12,
+    }),
+    ambilIdProdukTerlaris(3),
+  ]);
+  const setTerlaris = new Set(terlarisIds);
 
   if (!pesanError && totalProduk > 0 && halaman > totalHalaman) {
     redirect(
@@ -81,7 +88,7 @@ export default async function HalamanDashboardUmkm({ searchParams }) {
           <>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
               {daftarProduk.map((produk) => (
-                <KartuProduk key={produk.id} produk={produk} />
+                <KartuProduk key={produk.id} produk={produk} terlaris={setTerlaris.has(produk.id)} />
               ))}
             </div>
             <Paginasi

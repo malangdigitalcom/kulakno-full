@@ -184,8 +184,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Bagian disembunyikan bila tidak ada hasil.
 - Selesai bila: produk yang dibuka tidak ikut tampil dan semua data dari DB.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Bagian **"Bahan lain yang sejenis"** ditambahkan pada `app/produk/[id]/page.jsx` dengan query server (`KOLOM_PRODUK_PUBLIK`, tanpa `supplier_id`) untuk kategori yang sama (`neq("id", produk.id)`, `limit(4)`, urut `progres_kuota` desc) dan disembunyikan jika kosong. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Membungkus query produk terkait dengan `try/catch` agar kegagalan sekunder tidak memblokir tampilan detail produk utama.
 
 ## US-18 Galeri beberapa foto produk
 
@@ -195,8 +195,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Form supplier: tambah/hapus beberapa foto (URL; upload file di US-29). Nama file/alt tidak boleh memuat identitas supplier.
 - Selesai bila: >1 foto per produk, galeri berfungsi, produk 1 foto tetap rapi.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Blok SQL `-- US-18` (tabel `produk_foto` + RLS) ditambahkan ke `docs/schema.sql`, komponen `GaleriFoto.jsx` dibuat dengan foto utama dan thumbnail interaktif yang otomatis tersembunyi jika hanya 1 foto, serta `FormProduk.jsx` dan `app/supplier/actions.js` mendukung tambah/hapus URL foto tambahan. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memastikan seluruh teks `alt` memakai nama produk tanpa identitas supplier dan mempertahankan `produk.foto_url` sebagai foto utama/cadangan.
 
 ## US-19 Status stok dan kuota
 
@@ -205,8 +205,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Tampilkan label jelas di kartu & detail: "Sisa X slot", "Kuota Penuh – menunggu PO", "Ditutup". Untuk `kuota_penuh`/`ditutup`, tombol Pesan/Tambah ke keranjang/checkout dinonaktifkan dan diganti teks; server tetap menolak (fungsi `proses_simulasi_dp_po` sudah menolak status selain `aktif`).
 - Selesai bila: semua status punya penanda dan tombol menyesuaikan.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `lib/kuota.js` (`hitungKuota`) dibuat untuk menghitung status ketersediaan (`tersedia`, `hampir_penuh`, `kuota_penuh`, `ditutup`), label `"Sisa X slot"`, `"Kuota Penuh – menunggu PO"`, dan `"Ditutup"`, lalu diterapkan di `KartuProduk.jsx`, `PemesananProduk.jsx`, `TombolWhatsApp.jsx`, dan `app/produk/[id]/page.jsx` lengkap dengan penonaktifan tombol pesan saat penuh/ditutup. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menyelaraskan teks tombol nonaktif pada `TombolWhatsApp` dan banner status pada `PemesananProduk` dengan label dari `hitungKuota`.
 
 ## US-20 Harga coret (normal vs grosir) dan badge kuota
 

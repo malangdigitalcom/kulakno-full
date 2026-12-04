@@ -19,3 +19,7 @@ Jalankan blok SQL berikut secara berurutan di **Supabase > SQL Editor > New quer
 ## US-15 — Kolom generated `progres_kuota` (`-- US-15`)
 - Menambahkan kolom generated `progres_kuota` (`round(kuota_terkumpul * 100.0 / target_kuota, 2)`) pada tabel `public.produk`.
 - **Sumber:** blok `-- US-15` di akhir `docs/schema.sql`.
+
+## US-18 — Tabel `produk_foto` (`-- US-18`)
+- Membuat tabel `public.produk_foto` (`produk_id`, `url`, `urutan`) dan RLS policy untuk akses baca publik produk tayang, kelola oleh supplier pemilik terverifikasi, serta admin.
+- **Sumber:** blok `-- US-18` di akhir `docs/schema.sql`.

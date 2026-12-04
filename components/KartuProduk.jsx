@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { formatRupiah } from "@/lib/format";
+import BadgeKuota from "@/components/BadgeKuota";
+import HargaGrosir from "@/components/HargaGrosir";
+import { hitungKuota } from "@/lib/kuota";
 import { hitungRingkasanKuota } from "@/lib/produk";
 
-export default function KartuProduk({ produk }) {
-  const { target, terkumpul, sisaSlot, persen, hargaNormal, hargaGrosir, satuan } =
-    hitungRingkasanKuota(produk);
-  const adaDiskonGrosir = hargaNormal > hargaGrosir;
+export default function KartuProduk({ produk, terlaris = false }) {
+  const { target, terkumpul, satuan } = hitungRingkasanKuota(produk);
+  const { persen, status, label } = hitungKuota(produk);
 
   return (
     <Link
@@ -18,28 +19,28 @@ export default function KartuProduk({ produk }) {
         className="aspect-square w-full bg-permukaan object-cover"
       />
       <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
+        <BadgeKuota produk={produk} terlaris={terlaris} maks={2} />
         <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-teks-lembut">
           <span>{produk.kategori || "Bahan baku"}</span>
           <span>per {satuan}</span>
         </div>
         <h3 className="font-semibold leading-snug group-hover:text-utama">{produk.nama}</h3>
 
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <p className="rounded-md bg-harga-latar px-2 py-0.5 text-sm font-bold text-harga">
-            {formatRupiah(hargaGrosir)}
-          </p>
-          {adaDiskonGrosir && (
-            <span className="text-xs text-teks-lembut line-through">
-              {formatRupiah(hargaNormal)}
-            </span>
-          )}
-        </div>
+        <HargaGrosir produk={produk} ukuran="kartu" />
 
         <div className="mt-auto flex flex-col gap-1.5 pt-2">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-utama">Kuota {persen}%</span>
-            <span className="text-teks-lembut">
-              {sisaSlot > 0 ? `Sisa ${sisaSlot} slot` : "Kuota penuh"}
+            <span
+              className={
+                status === "kuota_penuh" || status === "ditutup"
+                  ? "font-semibold text-bahaya"
+                  : status === "hampir_penuh"
+                    ? "font-semibold text-harga"
+                    : "text-teks-lembut"
+              }
+            >
+              {label}
             </span>
           </div>
           <div

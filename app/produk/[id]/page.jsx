@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import BadgeKuota from "@/components/BadgeKuota";
+import GaleriFoto from "@/components/GaleriFoto";
+import HargaGrosir from "@/components/HargaGrosir";
+import KartuProduk from "@/components/KartuProduk";
 import PemesananProduk from "@/components/PemesananProduk";
-import { formatRupiah } from "@/lib/format";
+import { ambilIdProdukTerlaris } from "@/lib/katalog";
+import { hitungKuota } from "@/lib/kuota";
 import { hitungRingkasanKuota, KOLOM_PRODUK_PUBLIK } from "@/lib/produk";
 import { buatClientPublik } from "@/lib/supabase/server";
 
@@ -64,70 +69,107 @@ export default async function HalamanDetailProduk({ params }) {
     notFound();
   }
 
-  const { target, terkumpul, sisaSlot, persen, hargaNormal, hargaGrosir, satuan } =
-    hitungRingkasanKuota(produk);
-  const adaDiskonGrosir = hargaNormal > hargaGrosir;
+  let produkTerkait = [];
+  let daftarFoto = [];
+  let terlarisIds = [];
+
+  try {
+    const supabase = buatClientPublik();
+    const [{ data: dataFoto }, { data: dataTerkait }, topIds] = await Promise.all([
+      supabase
+        .from("produk_foto")
+        .select("id, url, urutan")
+        .eq("produk_id", produk.id)
+        .order("urutan", { ascending: true })
+        .order("id", { ascending: true }),
+      produk.kategori
+        ? supabase
+            .from("produk")
+            .select(KOLOM_PRODUK_PUBLIK)
+            .in("status_tayang", ["aktif", "kuota_tercapai"])
+            .eq("kategori", produk.kategori)
+            .neq("id", produk.id)
+            .order("progres_kuota", { ascending: false })
+            .order("created_at", { ascending: false })
+            .limit(4)
+        : Promise.resolve({ data: [] }),
+      ambilIdProdukTerlaris(3),
+    ]);
+    daftarFoto = dataFoto ?? [];
+    produkTerkait = dataTerkait ?? [];
+    terlarisIds = topIds;
+  } catch {
+    produkTerkait = [];
+    daftarFoto = [];
+    terlarisIds = [];
+  }
+
+  const setTerlaris = new Set(terlarisIds);
+  const semuaFoto = [produk.foto_url, ...daftarFoto.map((f) => f.url)].filter(Boolean);
+
+  const { target, terkumpul, satuan } = hitungRingkasanKuota(produk);
+  const { persen, label: labelKuota } = hitungKuota(produk);
 
   return (
-    <article className="grid gap-8 py-8 md:grid-cols-2 md:py-12">
-      <img
-        src={produk.foto_url || "/produk/kopi.svg"}
-        alt={produk.nama}
-        className="aspect-square w-full rounded-2xl border border-garis bg-permukaan object-cover"
-      />
-      <div className="flex flex-col gap-4">
-        <Link href="/" className="text-sm text-teks-lembut underline underline-offset-4 hover:text-utama">
-          Kembali ke katalog
-        </Link>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-teks-lembut">
-          <span>{produk.kategori || "Bahan baku"}</span>
-          <span>•</span>
-          <span>Satuan: {satuan}</span>
-        </div>
-        <h1 className="text-3xl font-extrabold leading-tight tracking-tight">{produk.nama}</h1>
-
-        <div className="flex flex-wrap items-baseline gap-3">
-          <p className="rounded-md bg-harga-latar px-3 py-1 text-xl font-bold text-harga">
-            {formatRupiah(hargaGrosir)}
-            <span className="ml-1 text-sm font-semibold">/ {satuan}</span>
-          </p>
-          {adaDiskonGrosir && (
-            <span className="text-sm text-teks-lembut line-through">
-              {formatRupiah(hargaNormal)}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2 rounded-xl border border-garis bg-permukaan p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className="font-semibold text-utama">Progres kuota grosir: {persen}%</span>
-            <span className="font-semibold text-teks">
-              {sisaSlot > 0 ? `Sisa ${sisaSlot} slot` : "Kuota 100% tercapai"}
-            </span>
+    <div className="py-8 md:py-12">
+      <article className="grid gap-8 md:grid-cols-2">
+        <GaleriFoto fotos={semuaFoto} namaProduk={produk.nama} />
+        <div className="flex flex-col gap-4">
+          <Link href="/" className="text-sm text-teks-lembut underline underline-offset-4 hover:text-utama">
+            Kembali ke katalog
+          </Link>
+          <BadgeKuota produk={produk} terlaris={setTerlaris.has(produk.id)} maks={2} />
+          <div className="flex flex-wrap items-center gap-2 text-sm text-teks-lembut">
+            <span>{produk.kategori || "Bahan baku"}</span>
+            <span>•</span>
+            <span>Satuan: {satuan}</span>
           </div>
-          <div
-            className="h-2.5 w-full overflow-hidden rounded-full bg-latar"
-            role="progressbar"
-            aria-valuenow={persen}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={`Progres kuota ${produk.nama}: ${persen}%`}
-          >
+          <h1 className="text-3xl font-extrabold leading-tight tracking-tight">{produk.nama}</h1>
+
+          <HargaGrosir produk={produk} ukuran="detail" tampilSatuan />
+
+          <div className="flex flex-col gap-2 rounded-xl border border-garis bg-permukaan p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="font-semibold text-utama">Progres kuota grosir: {persen}%</span>
+              <span className="font-semibold text-teks">{labelKuota}</span>
+            </div>
             <div
-              className="h-full rounded-full bg-utama transition-all"
-              style={{ width: `${persen}%` }}
-            />
+              className="h-2.5 w-full overflow-hidden rounded-full bg-latar"
+              role="progressbar"
+              aria-valuenow={persen}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`Progres kuota ${produk.nama}: ${persen}%`}
+            >
+              <div
+                className="h-full rounded-full bg-utama transition-all"
+                style={{ width: `${persen}%` }}
+              />
+            </div>
+            <p className="text-xs text-teks-lembut">
+              Terkumpul {terkumpul} dari target {target} {satuan} (DP {produk.dp_persen ?? 30}% untuk kunci slot, sisa pelunasan COD saat serah terima).
+            </p>
           </div>
-          <p className="text-xs text-teks-lembut">
-            Terkumpul {terkumpul} dari target {target} {satuan} (DP {produk.dp_persen ?? 30}% untuk kunci slot, sisa pelunasan COD saat serah terima).
-          </p>
-        </div>
 
-        <p className="max-w-prose leading-relaxed text-teks-lembut">
-          {produk.deskripsi || "Produk bahan baku/kemasan kuliner group-buying melalui Kulakno."}
-        </p>
-        <PemesananProduk produk={produk} />
-      </div>
-    </article>
+          <p className="max-w-prose leading-relaxed text-teks-lembut">
+            {produk.deskripsi || "Produk bahan baku/kemasan kuliner group-buying melalui Kulakno."}
+          </p>
+          <PemesananProduk produk={produk} />
+        </div>
+      </article>
+
+      {produkTerkait.length > 0 && (
+        <section aria-labelledby="judul-terkait" className="mt-12 flex flex-col gap-4 border-t border-garis pt-8">
+          <h2 id="judul-terkait" className="text-xl font-bold">
+            Bahan lain yang sejenis
+          </h2>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {produkTerkait.map((item) => (
+              <KartuProduk key={item.id} produk={item} terlaris={setTerlaris.has(item.id)} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
   );
 }

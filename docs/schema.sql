@@ -579,3 +579,61 @@ alter table public.produk add column if not exists varian_kemasan text;
 alter table public.produk
   add column if not exists progres_kuota numeric
   generated always as (round(kuota_terkumpul * 100.0 / target_kuota, 2)) stored;
+
+
+-- US-18: Tabel galeri banyak foto per produk + RLS
+create table if not exists public.produk_foto (
+  id bigint generated always as identity primary key,
+  produk_id bigint not null references public.produk(id) on delete cascade,
+  url text not null,
+  urutan integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+alter table public.produk_foto enable row level security;
+
+drop policy if exists "produk_foto_publik_baca" on public.produk_foto;
+drop policy if exists "produk_foto_supplier_kelola" on public.produk_foto;
+drop policy if exists "produk_foto_admin_kelola" on public.produk_foto;
+
+create policy "produk_foto_publik_baca" on public.produk_foto
+  for select to anon, authenticated
+  using (
+    exists (
+      select 1 from public.produk p
+      where p.id = produk_foto.produk_id
+        and p.status_tayang in ('aktif', 'kuota_tercapai')
+    )
+  );
+
+create policy "produk_foto_supplier_kelola" on public.produk_foto
+  for all to authenticated
+  using (
+    public.cek_role_pengguna('supplier')
+    and exists (
+      select 1
+      from public.produk p
+      join public.profil_supplier ps on ps.id = p.supplier_id
+      where p.id = produk_foto.produk_id
+        and ps.user_id = auth.uid()
+        and ps.status_verifikasi = 'terverifikasi'
+        and ps.izin_upload = true
+    )
+  )
+  with check (
+    public.cek_role_pengguna('supplier')
+    and exists (
+      select 1
+      from public.produk p
+      join public.profil_supplier ps on ps.id = p.supplier_id
+      where p.id = produk_foto.produk_id
+        and ps.user_id = auth.uid()
+        and ps.status_verifikasi = 'terverifikasi'
+        and ps.izin_upload = true
+    )
+  );
+
+create policy "produk_foto_admin_kelola" on public.produk_foto
+  for all to authenticated
+  using (public.cek_role_pengguna('admin'))
+  with check (public.cek_role_pengguna('admin'));

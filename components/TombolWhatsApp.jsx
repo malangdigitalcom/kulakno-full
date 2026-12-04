@@ -1,5 +1,6 @@
 import { formatRupiah } from "@/lib/format";
 import { hitungPembayaranDpCod } from "@/lib/kalkulasi";
+import { hitungKuota } from "@/lib/kuota";
 import { hitungRingkasanKuota } from "@/lib/produk";
 import { toko } from "@/lib/toko";
 
@@ -11,7 +12,9 @@ export default function TombolWhatsApp({
   namaToko = toko.nama,
   disabled = false,
 }) {
-  const { target, terkumpul, sisaSlot, persen, hargaGrosir, satuan } = hitungRingkasanKuota(produk);
+  const { target, terkumpul, hargaGrosir, satuan } = hitungRingkasanKuota(produk);
+  const { sisaSlot, persen, label: labelKuota, bisaDipesan } = hitungKuota(produk);
+  const nonaktif = disabled || !bisaDipesan;
   const hargaAktif = varian?.harga_grosir ?? hargaGrosir;
   const { qty, total, nominalDp, sisaCod } = hitungPembayaranDpCod({
     hargaSatuan: hargaAktif,
@@ -30,13 +33,13 @@ export default function TombolWhatsApp({
   const pesan = `Halo ${namaToko}, saya ingin memesan ${produk.nama}${labelVarian} sebanyak ${qty} ${satuan} @ ${formatRupiah(hargaAktif)}/${satuan}. Total ${formatRupiah(total)}, DP ${formatRupiah(nominalDp)}, sisa COD ${formatRupiah(sisaCod)} (${infoKuota}).`;
   const urlWhatsApp = `https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`;
 
-  if (disabled) {
+  if (nonaktif) {
     return (
       <span
         aria-disabled="true"
         className="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg border border-garis bg-permukaan px-5 py-3 font-semibold text-teks-lembut sm:w-auto"
       >
-        Kuota tidak tersedia
+        {labelKuota === "Ditutup" ? "Ditutup" : "Kuota Penuh – menunggu PO"}
       </span>
     );
   }

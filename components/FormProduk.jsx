@@ -7,6 +7,7 @@ import Tombol from "@/components/Tombol";
 
 export default function FormProduk({
   produk = {},
+  fotoTambahanAwal = [],
   action,
   labelTombol = "Simpan barang",
   batalHref = "/supplier",
@@ -34,6 +35,9 @@ export default function FormProduk({
   const errors = state?.errors ?? {};
 
   const [deskripsi, setDeskripsi] = useState(values.deskripsi ?? "");
+  const [daftarFotoTambahan, setDaftarFotoTambahan] = useState(
+    fotoTambahanAwal.length > 0 ? fotoTambahanAwal : []
+  );
   const [aiState, aiFormAction, sedangBuatAi] = useActionState(
     async (prev, formData) => {
       const hasil = await buatDeskripsiAI(prev, formData);
@@ -150,12 +154,51 @@ export default function FormProduk({
 
       <div>
         <Input
-          label="Link foto barang"
+          label="Link foto utama"
           name="foto_url"
           placeholder="https://... atau /produk/kopi.svg"
           defaultValue={values.foto_url}
         />
         {errors.foto_url && <p className="mt-1 text-xs text-bahaya">{errors.foto_url}</p>}
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-xl border border-garis bg-permukaan p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-teks">Foto tambahan galeri (opsional)</span>
+          <button
+            type="button"
+            onClick={() => setDaftarFotoTambahan((prev) => [...prev, ""])}
+            className="rounded-lg border border-garis bg-latar px-2.5 py-1 text-xs font-semibold text-utama hover:border-utama"
+          >
+            + Tambah foto
+          </button>
+        </div>
+        {daftarFotoTambahan.map((url, idx) => (
+          <div key={idx} className="flex items-center gap-2">
+            <input
+              type="text"
+              name="foto_tambahan"
+              value={url}
+              onChange={(e) =>
+                setDaftarFotoTambahan((prev) =>
+                  prev.map((item, i) => (i === idx ? e.target.value : item))
+                )
+              }
+              placeholder="https://... atau /produk/lainnya.svg"
+              className="flex-1 rounded-lg border border-garis bg-latar px-3 py-2 text-sm text-teks placeholder:text-teks-lembut focus:border-utama focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                setDaftarFotoTambahan((prev) => prev.filter((_, i) => i !== idx))
+              }
+              className="rounded-lg border border-garis bg-latar px-2.5 py-2 text-xs font-semibold text-bahaya hover:border-bahaya"
+            >
+              Hapus
+            </button>
+          </div>
+        ))}
+        {errors.foto_tambahan && <p className="text-xs text-bahaya">{errors.foto_tambahan}</p>}
       </div>
 
       <div className="flex flex-col gap-2">
