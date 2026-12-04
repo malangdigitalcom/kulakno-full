@@ -291,8 +291,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - `robots.js`: izinkan `/`, larang `/admin`, `/supplier`, `/umkm`, `/checkout`, `/api/`; `sitemap: ${SITE_URL}/sitemap.xml`.
 - Selesai bila: `/sitemap.xml` memuat produk dan `/robots.txt` valid menunjuk ke sitemap.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `app/sitemap.js` (dynamic dari DB memuat `/`, `/tentang`, `/produk/[id]`, dan `/kategori/[slug]`) serta `app/robots.js` (mengizinkan `/`, melarang `/admin`, `/supplier`, `/umkm`, `/checkout`, `/api/`, dan menunjuk ke `${SITE_URL}/sitemap.xml`) dibuat. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Membungkus query `sitemap.js` dengan `try/catch` agar sitemap tetap valid bila tabel tambahan belum dijalankan di Supabase.
 
 ## US-28 Halaman 404 dan loading kustom
 
