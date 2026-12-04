@@ -27,3 +27,11 @@ Jalankan blok SQL berikut secara berurutan di **Supabase > SQL Editor > New quer
 ## US-21 — Index unik `referensi_simulasi_dp` (`-- US-21`)
 - Membuat unique partial index `po_pesanan_referensi_dp_uidx` pada `public.po_pesanan (referensi_simulasi_dp)`.
 - **Sumber:** blok `-- US-21` di akhir `docs/schema.sql`.
+
+## US-29 — Bucket Storage `foto-produk` (`-- US-29`)
+- Membuat bucket publik `foto-produk` di `storage.buckets` tanpa policy tulis untuk `anon`/`authenticated` (upload hanya dilakukan dari server memakai `SUPABASE_SECRET_KEY`).
+- **Sumber:** blok `-- US-29` di akhir `docs/schema.sql`.
+
+## US-31 — Tabel `kategori` dan `ubah_nama_kategori` (`-- US-31`)
+- Membuat tabel `public.kategori` (`nama`, `slug`, `urutan`), RLS (`kategori_publik_baca`, `kategori_admin_kelola`), seed dari `distinct produk.kategori`, serta fungsi transaksi `public.ubah_nama_kategori(p_id, p_nama, p_slug)`.
+- **Sumber:** blok `-- US-31` di akhir `docs/schema.sql`.

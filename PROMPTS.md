@@ -302,8 +302,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Opsional `app/error.jsx` dengan tombol coba lagi (tanpa membocorkan pesan error internal).
 - Selesai bila: 404 kustom tampil dan skeleton muncul saat navigasi lambat.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `app/not-found.jsx` diperbarui dengan pesan ramah Kulakno serta tombol **"Kembali ke beranda"** dan **"Cek kuota"**, `app/error.jsx` dibuat sebagai error boundary aman, dan `loading.jsx` (`animate-pulse` dengan token tema terang/gelap) ditambahkan di `/`, `/produk/[id]`, `/umkm`, `/supplier`, dan `/admin`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memastikan seluruh skeleton memakai token warna `bg-permukaan` dan `border-garis` agar tetap terbaca jelas di mode gelap maupun terang.
 
 ## US-29 Upload foto ke Supabase Storage
 
@@ -314,8 +314,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Konfigurasi `next.config.mjs` `images.remotePatterns` untuk host Supabase Storage (diambil dari `SUPABASE_URL`). Naikkan `serverActions.bodySizeLimit` secukupnya.
 - Selesai bila: foto terunggah, URL tersimpan, tampil di katalog; file salah tipe/ukuran ditolak dengan error di field; tak ada kunci di browser.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Blok SQL `-- US-29` (bucket publik `foto-produk`), `lib/upload-foto.js` (`import "server-only"`, validasi magic bytes JPG/PNG/WebP, maks 2 MB, nama file `randomUUID()`), konfigurasi `next.config.mjs` (`images.remotePatterns` & `bodySizeLimit`), serta input file + pratinjau pada `FormProduk.jsx` dan `app/supplier/actions.js` selesai dibangun. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memastikan cek sesi, role, dan kepemilikan dijalankan sebelum proses upload serta menghapus foto Storage lama secara aman saat foto utama diganti.
 
 ## US-30 Dashboard ringkasan operasional
 
@@ -325,8 +325,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Gunakan query agregat efisien (`count`/`select` terbatas), error state ramah, tanpa data identitas supplier di tampilan UMKM (admin boleh melihat sendiri di halaman akun).
 - Selesai bila: hanya admin yang bisa membuka, metrik & per-kategori akurat.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `app/admin/page.jsx` diperbarui menjadi dashboard ringkasan operasional Kulakno dengan `requireRole("admin")`, menampilkan kartu metrik total produk per status tayang, total slot terkumpul vs target, total DP terkonfirmasi, sisa COD belum lunas, supplier menunggu verifikasi, jumlah PO per status, serta grafik batang jumlah produk per kategori. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menggabungkan query agregat memakai `Promise.all` dengan kolom terbatas dan state error yang ramah.
 
 ## US-31 Kelola kategori
 
@@ -336,8 +336,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Ganti sumber pilihan kategori di form produk (US-08/09), `FilterKatalog` (US-11), dan CSV impor (US-46) ke tabel `kategori`.
 - Selesai bila: tambah/ubah/hapus berfungsi, kategori terpakai tidak bisa dihapus, form produk memakai data kategori.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Blok SQL `-- US-31` (tabel `kategori`, seed dari produk, RLS, dan fungsi `ubah_nama_kategori`), `lib/slug.js`, Server Action di `app/admin/kategori/actions.js`, halaman `/admin/kategori`, dan integrasi sumber kategori ke `lib/katalog.js` serta `FormProduk.jsx` selesai dibuat. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menghitung pemakaian produk sebelum menghapus kategori dan menambahkan fallback ke `distinct produk.kategori` bila tabel `kategori` masih kosong.
 
 ## US-32 Kontrol izin upload/tayang atau aktif/nonaktifkan produk
 
@@ -347,8 +347,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - UI: toggle/tombol dengan konfirmasi, badge status, loading.
 - Selesai bila: produk nonaktif/belum diizinkan tak tampil di katalog dan detailnya "tidak ditemukan"; aksi ditolak untuk non-admin.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Halaman `/admin/produk`, komponen `KontrolStatusTayang.jsx` (konfirmasi dua langkah dan status loading), serta Server Action `ubahStatusTayang` di `app/admin/actions.js` dibuat untuk menyetujui tayang, mengaktifkan, atau menonaktifkan barang dengan validasi admin & status supplier pemilik serta pencatatan ke `log_aktivitas`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memastikan saat admin mengaktifkan barang yang kuotanya sudah mencapai `target_kuota`, status otomatis diset ke `kuota_tercapai` dan halaman publik/detail selalu memfilter produk nonaktif.
 
 ## US-33 Cari dan paginasi di list kelola
 
@@ -357,8 +357,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Gunakan ulang komponen `Paginasi` (US-16) yang mempertahankan `q`; kembalikan ke halaman 1 saat kata kunci berubah. Supplier hanya mencari di barang miliknya (RLS + filter server).
 - Selesai bila: pencarian lewat DB, daftar terpaginasi, `q` & `halaman` tetap di URL setelah reload.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Komponen `CariKelola.jsx` dan helper server `ambilProdukKelola` di `lib/katalog.js` ditambahkan untuk pencarian `q` (escape `%`, `_`, `,` pada `nama` dan `kategori`) serta paginasi 10 baris/halaman pada `/admin/produk` dan `/supplier` memakai ulang `Paginasi.jsx`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memastikan supplier hanya menyaring produk miliknya sendiri lewat filter `supplier_id` di server sekaligus RLS dan mereset halaman ke 1 saat kata kunci pencarian dikirim.
 
 ## US-34 Validasi form di server
 
@@ -368,8 +368,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Form memakai `useActionState`: pesan error tampil di bawah setiap input (`aria-invalid`, `aria-describedby`), ringkasan error di atas form, nilai lama dipertahankan (`defaultValue` dari `values`), tombol submit menampilkan status pending.
 - Selesai bila: input salah ditolak server dan semua nilai tidak hilang.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `lib/validasi.js` dibuat dan dipakai di `tambahProduk`/`ubahProduk` serta kategori; `Input.jsx` dan `FormProduk.jsx` menampilkan error per field (`aria-invalid`, `aria-describedby`), ringkasan error, nilai lama, dan status pending. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menormalisasi pemisah ribuan pada angka dan menyamakan validasi field di server serta klien.
 
 ## US-35 Ekspor data produk & PO ke CSV
 
@@ -379,8 +379,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Tombol "Ekspor CSV" di `/admin/produk` dan `/admin/po`.
 - Selesai bila: unduhan benar di Excel/Sheets dan non-admin ditolak.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `lib/csv.js` (BOM UTF-8 + mitigasi formula injection), Route Handler `/admin/ekspor/[jenis]` (`produk` dan `po`, cek role admin, tanpa identitas supplier), serta halaman `/admin/po` dibuat dengan tombol **Ekspor CSV**. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menambahkan atribut `download` pada tautan ekspor CSV agar lolos aturan `@next/next/no-html-link-for-pages`.
 
 ## US-36 Terakhir dilihat
 

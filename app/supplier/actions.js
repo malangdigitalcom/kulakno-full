@@ -4,19 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { panggilGemini, sanitasiTeksTanpaSupplier } from "@/lib/gemini";
 import { requireActionRole } from "@/lib/supabase/server";
+import { hapusFotoStorageJikaAman, uploadFoto } from "@/lib/upload-foto";
+import { validasiProduk } from "@/lib/validasi";
 
 const batasRateAiPerUser = new Map();
-
-function normalisasiAngkaBulat(nilai) {
-  const bersih = String(nilai ?? "").replace(/[^\d-]/g, "");
-  if (!bersih) return NaN;
-  return Number.parseInt(bersih, 10);
-}
 
 function validasiUrlFoto(nilai) {
   const teks = String(nilai ?? "").trim();
   if (!teks) return "/produk/kopi.svg";
-  if (teks.startsWith("/")) return teks;
+  if (teks.startsWith("/") && !teks.startsWith("//")) return teks;
   if (/^https?:\/\//i.test(teks)) return teks;
   return null;
 }
@@ -75,53 +71,18 @@ export async function tambahProduk(stateSebelumnya, formData) {
     };
   }
 
-  const values = {
-    nama: String(formData.get("nama") ?? "").trim(),
-    kategori: String(formData.get("kategori") ?? "").trim(),
-    satuan: String(formData.get("satuan") ?? "").trim(),
-    harga: String(formData.get("harga") ?? "").trim(),
-    harga_grosir: String(formData.get("harga_grosir") ?? "").trim(),
-    target_kuota: String(formData.get("target_kuota") ?? "").trim(),
-    dp_persen: String(formData.get("dp_persen") ?? "30").trim() || "30",
-    foto_url: String(formData.get("foto_url") ?? "").trim(),
-    deskripsi: String(formData.get("deskripsi") ?? "").trim(),
-  };
+  const validasi = validasiProduk(formData, { bolehUbahDp: true });
+  const values = validasi.values;
+  const errors = { ...validasi.errors };
+  let fotoUrl = validasi.parsed.foto_url;
 
-  const errors = {};
-  if (!values.nama) errors.nama = "Nama barang wajib diisi.";
-  else if (values.nama.length > 120) errors.nama = "Nama barang maksimal 120 karakter.";
-
-  if (!values.kategori) errors.kategori = "Kategori wajib diisi.";
-  if (!values.satuan) errors.satuan = "Satuan wajib diisi.";
-
-  const harga = normalisasiAngkaBulat(values.harga);
-  const hargaGrosir = normalisasiAngkaBulat(values.harga_grosir);
-  const targetKuota = normalisasiAngkaBulat(values.target_kuota);
-  const dpPersen = normalisasiAngkaBulat(values.dp_persen);
-
-  if (!Number.isFinite(harga) || harga <= 0) {
-    errors.harga = "Harga normal harus berupa angka bulat positif.";
-  }
-  if (!Number.isFinite(hargaGrosir) || hargaGrosir <= 0) {
-    errors.harga_grosir = "Harga grosir harus berupa angka bulat positif.";
-  } else if (Number.isFinite(harga) && hargaGrosir > harga) {
-    errors.harga_grosir = "Harga grosir tidak boleh lebih mahal dari harga normal.";
-  }
-  if (!Number.isFinite(targetKuota) || targetKuota <= 0) {
-    errors.target_kuota = "Target kuota 100% harus lebih dari 0.";
-  }
-  if (!Number.isFinite(dpPersen) || dpPersen < 0 || dpPersen > 100) {
-    errors.dp_persen = "Persentase DP harus antara 0 sampai 100.";
-  }
-
-  const fotoUrl = validasiUrlFoto(values.foto_url);
-  if (!fotoUrl) {
-    errors.foto_url = "Link foto harus berupa URL https:// atau path internal yang diawali /.";
-  }
   const fotoTambahan = ambilDaftarFotoTambahan(formData);
   if (fotoTambahan.error) {
     errors.foto_tambahan = fotoTambahan.error;
   }
+
+  const fileFoto = formData.get("foto");
+  const adaFileUpload = fileFoto && typeof fileFoto === "object" && fileFoto.size > 0;
 
   if (Object.keys(errors).length > 0) {
     return {
@@ -131,20 +92,32 @@ export async function tambahProduk(stateSebelumnya, formData) {
     };
   }
 
+  if (adaFileUpload) {
+    const hasilUpload = await uploadFoto(fileFoto, "produk");
+    if (!hasilUpload.ok) {
+      return {
+        error: hasilUpload.error,
+        errors: { foto: hasilUpload.error },
+        values,
+      };
+    }
+    fotoUrl = hasilUpload.url;
+  }
+
   const { data: produkBaru, error } = await supabase
     .from("produk")
     .insert({
       supplier_id: supplier.id,
-      nama: values.nama,
-      kategori: values.kategori,
-      satuan: values.satuan,
-      harga,
-      harga_grosir: hargaGrosir,
-      target_kuota: targetKuota,
+      nama: validasi.parsed.nama,
+      kategori: validasi.parsed.kategori,
+      satuan: validasi.parsed.satuan,
+      harga: validasi.parsed.harga,
+      harga_grosir: validasi.parsed.harga_grosir,
+      target_kuota: validasi.parsed.target_kuota,
       kuota_terkumpul: 0,
-      dp_persen: dpPersen,
+      dp_persen: validasi.parsed.dp_persen,
       foto_url: fotoUrl,
-      deskripsi: values.deskripsi,
+      deskripsi: validasi.parsed.deskripsi,
       status_tayang: "menunggu_izin",
     })
     .select("id")
@@ -223,7 +196,7 @@ export async function ubahProduk(produkId, stateSebelumnya, formData) {
   };
 
   const errors = {};
-  const fotoUrl = validasiUrlFoto(values.foto_url);
+  let fotoUrl = validasiUrlFoto(values.foto_url);
   if (!fotoUrl) {
     errors.foto_url = "Link foto harus berupa URL https:// atau path internal yang diawali /.";
   }
@@ -231,6 +204,9 @@ export async function ubahProduk(produkId, stateSebelumnya, formData) {
   if (fotoTambahan.error) {
     errors.foto_tambahan = fotoTambahan.error;
   }
+
+  const fileFoto = formData.get("foto");
+  const adaFileUpload = fileFoto && typeof fileFoto === "object" && fileFoto.size > 0;
 
   let dataUpdate;
 
@@ -242,34 +218,27 @@ export async function ubahProduk(produkId, stateSebelumnya, formData) {
         values,
       };
     }
+    if (adaFileUpload) {
+      const hasilUpload = await uploadFoto(fileFoto, "produk");
+      if (!hasilUpload.ok) {
+        return {
+          error: hasilUpload.error,
+          errors: { foto: hasilUpload.error },
+          values,
+        };
+      }
+      fotoUrl = hasilUpload.url;
+    }
     dataUpdate = {
       foto_url: fotoUrl,
       deskripsi: values.deskripsi,
     };
   } else {
-    if (!values.nama) errors.nama = "Nama barang wajib diisi.";
-    else if (values.nama.length > 120) errors.nama = "Nama barang maksimal 120 karakter.";
-
-    if (!values.kategori) errors.kategori = "Kategori wajib diisi.";
-    if (!values.satuan) errors.satuan = "Satuan wajib diisi.";
-
-    const harga = normalisasiAngkaBulat(values.harga);
-    const hargaGrosir = normalisasiAngkaBulat(values.harga_grosir);
-    const targetKuota = normalisasiAngkaBulat(values.target_kuota);
-
-    if (!Number.isFinite(harga) || harga <= 0) {
-      errors.harga = "Harga normal harus berupa angka bulat positif.";
-    }
-    if (!Number.isFinite(hargaGrosir) || hargaGrosir <= 0) {
-      errors.harga_grosir = "Harga grosir harus berupa angka bulat positif.";
-    } else if (Number.isFinite(harga) && hargaGrosir > harga) {
-      errors.harga_grosir = "Harga grosir tidak boleh lebih mahal dari harga normal.";
-    }
-    if (!Number.isFinite(targetKuota) || targetKuota <= 0) {
-      errors.target_kuota = "Target kuota 100% harus lebih dari 0.";
-    } else if (targetKuota < (produkLama.kuota_terkumpul ?? 0)) {
-      errors.target_kuota = `Target kuota tidak boleh lebih kecil dari kuota terkumpul saat ini (${produkLama.kuota_terkumpul} slot sudah dikunci DP).`;
-    }
+    const validasi = validasiProduk(formData, {
+      kuotaTerkumpul: produkLama.kuota_terkumpul ?? 0,
+      bolehUbahDp: false,
+    });
+    Object.assign(errors, validasi.errors);
 
     if (Object.keys(errors).length > 0) {
       return {
@@ -279,15 +248,27 @@ export async function ubahProduk(produkId, stateSebelumnya, formData) {
       };
     }
 
+    if (adaFileUpload) {
+      const hasilUpload = await uploadFoto(fileFoto, "produk");
+      if (!hasilUpload.ok) {
+        return {
+          error: hasilUpload.error,
+          errors: { foto: hasilUpload.error },
+          values,
+        };
+      }
+      fotoUrl = hasilUpload.url;
+    }
+
     dataUpdate = {
-      nama: values.nama,
-      kategori: values.kategori,
-      satuan: values.satuan,
-      harga,
-      harga_grosir: hargaGrosir,
-      target_kuota: targetKuota,
+      nama: validasi.parsed.nama,
+      kategori: validasi.parsed.kategori,
+      satuan: validasi.parsed.satuan,
+      harga: validasi.parsed.harga,
+      harga_grosir: validasi.parsed.harga_grosir,
+      target_kuota: validasi.parsed.target_kuota,
       foto_url: fotoUrl,
-      deskripsi: values.deskripsi,
+      deskripsi: validasi.parsed.deskripsi,
     };
   }
 
@@ -303,6 +284,10 @@ export async function ubahProduk(produkId, stateSebelumnya, formData) {
       errors: {},
       values,
     };
+  }
+
+  if (adaFileUpload && produkLama.foto_url && produkLama.foto_url !== fotoUrl) {
+    await hapusFotoStorageJikaAman(produkLama.foto_url);
   }
 
   await sinkronFotoTambahan(supabase, idProduk, fotoTambahan.urls);

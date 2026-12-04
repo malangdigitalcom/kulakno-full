@@ -643,3 +643,89 @@ create policy "produk_foto_admin_kelola" on public.produk_foto
 create unique index if not exists po_pesanan_referensi_dp_uidx
   on public.po_pesanan (referensi_simulasi_dp)
   where referensi_simulasi_dp is not null;
+
+
+-- US-29: Bucket publik foto-produk (penulisan hanya via server service_role, tanpa policy tulis publik)
+insert into storage.buckets (id, name, public)
+values ('foto-produk', 'foto-produk', true)
+on conflict (id) do nothing;
+
+
+-- US-31: Tabel kategori, seed dari produk, RLS, dan fungsi ubah_nama_kategori
+create table if not exists public.kategori (
+  id bigint generated always as identity primary key,
+  nama text not null unique,
+  slug text not null unique,
+  urutan integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+alter table public.kategori enable row level security;
+
+drop policy if exists "kategori_publik_baca" on public.kategori;
+drop policy if exists "kategori_admin_kelola" on public.kategori;
+
+create policy "kategori_publik_baca" on public.kategori
+  for select to anon, authenticated
+  using (true);
+
+create policy "kategori_admin_kelola" on public.kategori
+  for all to authenticated
+  using (public.cek_role_pengguna('admin'))
+  with check (public.cek_role_pengguna('admin'));
+
+insert into public.kategori (nama, slug, urutan)
+select distinct
+  trim(p.kategori) as nama,
+  trim(both '-' from regexp_replace(lower(trim(p.kategori)), '[^a-z0-9]+', '-', 'g')) as slug,
+  0
+from public.produk p
+where p.kategori is not null and trim(p.kategori) <> ''
+on conflict do nothing;
+
+create or replace function public.ubah_nama_kategori(p_id bigint, p_nama text, p_slug text default null)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_nama_lama text;
+  v_nama_baru text;
+  v_slug_baru text;
+begin
+  if not public.cek_role_pengguna('admin') then
+    raise exception 'Hanya admin yang dapat mengubah kategori';
+  end if;
+
+  v_nama_baru := trim(coalesce(p_nama, ''));
+  if v_nama_baru = '' or char_length(v_nama_baru) > 40 then
+    raise exception 'Nama kategori wajib 1 sampai 40 karakter';
+  end if;
+
+  select nama into v_nama_lama from public.kategori where id = p_id for update;
+  if not found then
+    raise exception 'Kategori tidak ditemukan';
+  end if;
+
+  if exists (
+    select 1 from public.kategori
+    where id <> p_id and lower(nama) = lower(v_nama_baru)
+  ) then
+    raise exception 'Nama kategori sudah ada';
+  end if;
+
+  v_slug_baru := coalesce(
+    nullif(trim(p_slug), ''),
+    trim(both '-' from regexp_replace(lower(v_nama_baru), '[^a-z0-9]+', '-', 'g'))
+  );
+
+  update public.kategori
+  set nama = v_nama_baru, slug = v_slug_baru
+  where id = p_id;
+
+  update public.produk
+  set kategori = v_nama_baru
+  where kategori = v_nama_lama;
+end;
+$$;

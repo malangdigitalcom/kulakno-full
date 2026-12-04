@@ -5,7 +5,16 @@ export default function NavAdmin() {
   return (
     <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-garis pb-4 text-sm">
       <Link href="/admin" className="font-semibold hover:text-utama">
-        Produk
+        Ringkasan
+      </Link>
+      <Link href="/admin/produk" className="font-semibold hover:text-utama">
+        Produk &amp; Izin
+      </Link>
+      <Link href="/admin/po" className="font-semibold hover:text-utama">
+        PO &amp; COD
+      </Link>
+      <Link href="/admin/kategori" className="font-semibold hover:text-utama">
+        Kategori
       </Link>
       <Link href="/admin/password" className="font-semibold hover:text-utama">
         Ganti password

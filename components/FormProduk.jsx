@@ -8,6 +8,7 @@ import Tombol from "@/components/Tombol";
 export default function FormProduk({
   produk = {},
   fotoTambahanAwal = [],
+  daftarKategori = [],
   action,
   labelTombol = "Simpan barang",
   batalHref = "/supplier",
@@ -35,6 +36,7 @@ export default function FormProduk({
   const errors = state?.errors ?? {};
 
   const [deskripsi, setDeskripsi] = useState(values.deskripsi ?? "");
+  const [pratinjauFoto, setPratinjauFoto] = useState(values.foto_url || "");
   const [daftarFotoTambahan, setDaftarFotoTambahan] = useState(
     fotoTambahanAwal.length > 0 ? fotoTambahanAwal : []
   );
@@ -50,7 +52,7 @@ export default function FormProduk({
   );
 
   return (
-    <form action={formAction} className="flex max-w-xl flex-col gap-4">
+    <form action={formAction} encType="multipart/form-data" className="flex max-w-xl flex-col gap-4">
       {state?.error && (
         <p
           role="alert"
@@ -66,21 +68,50 @@ export default function FormProduk({
           name="nama"
           defaultValue={values.nama}
           maxLength={120}
+          error={errors.nama}
           required
         />
-        {errors.nama && <p className="mt-1 text-xs text-bahaya">{errors.nama}</p>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Input
-            label="Kategori"
-            name="kategori"
-            placeholder="Bahan Pokok, Kemasan, Kopi & Minuman"
-            defaultValue={values.kategori}
-            required
-          />
-          {errors.kategori && <p className="mt-1 text-xs text-bahaya">{errors.kategori}</p>}
+          {daftarKategori.length > 0 ? (
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              Kategori
+              <select
+                name="kategori"
+                defaultValue={values.kategori}
+                disabled={kunciHargaDanTarget}
+                aria-invalid={errors.kategori ? "true" : undefined}
+                aria-describedby={errors.kategori ? "error-kategori" : undefined}
+                required
+                className={`w-full rounded-lg border bg-latar px-3 py-2.5 text-base text-teks focus:outline-none ${
+                  errors.kategori ? "border-bahaya focus:border-bahaya" : "border-garis focus:border-utama"
+                }`}
+              >
+                <option value="">Pilih kategori</option>
+                {daftarKategori.map((kat) => (
+                  <option key={kat} value={kat}>
+                    {kat}
+                  </option>
+                ))}
+              </select>
+              {errors.kategori && (
+                <span id="error-kategori" className="text-xs font-normal text-bahaya">
+                  {errors.kategori}
+                </span>
+              )}
+            </label>
+          ) : (
+            <Input
+              label="Kategori"
+              name="kategori"
+              placeholder="Bahan Pokok, Kemasan, Kopi & Minuman"
+              defaultValue={values.kategori}
+              error={errors.kategori}
+              required
+            />
+          )}
         </div>
         <div>
           <Input
@@ -88,9 +119,9 @@ export default function FormProduk({
             name="satuan"
             placeholder="karung, pack besar, kg, jerigen"
             defaultValue={values.satuan}
+            error={errors.satuan}
             required
           />
-          {errors.satuan && <p className="mt-1 text-xs text-bahaya">{errors.satuan}</p>}
         </div>
       </div>
 
@@ -103,9 +134,9 @@ export default function FormProduk({
             min="1"
             defaultValue={values.harga}
             readOnly={kunciHargaDanTarget}
+            error={errors.harga}
             required
           />
-          {errors.harga && <p className="mt-1 text-xs text-bahaya">{errors.harga}</p>}
         </div>
         <div>
           <Input
@@ -115,11 +146,9 @@ export default function FormProduk({
             min="1"
             defaultValue={values.harga_grosir}
             readOnly={kunciHargaDanTarget}
+            error={errors.harga_grosir}
             required
           />
-          {errors.harga_grosir && (
-            <p className="mt-1 text-xs text-bahaya">{errors.harga_grosir}</p>
-          )}
         </div>
       </div>
 
@@ -132,11 +161,9 @@ export default function FormProduk({
             min="1"
             defaultValue={values.target_kuota}
             readOnly={kunciHargaDanTarget}
+            error={errors.target_kuota}
             required
           />
-          {errors.target_kuota && (
-            <p className="mt-1 text-xs text-bahaya">{errors.target_kuota}</p>
-          )}
         </div>
         <div>
           <Input
@@ -147,14 +174,37 @@ export default function FormProduk({
             max="100"
             defaultValue={values.dp_persen}
             readOnly={mode === "ubah"}
+            error={errors.dp_persen}
           />
-          {errors.dp_persen && <p className="mt-1 text-xs text-bahaya">{errors.dp_persen}</p>}
         </div>
       </div>
 
-      <div>
+      <div className="flex flex-col gap-2 rounded-xl border border-garis bg-permukaan p-3.5">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Unggah foto utama (JPG, PNG, WebP, maks 2 MB)
+          <input
+            type="file"
+            name="foto"
+            accept="image/jpeg,image/png,image/webp,image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                setPratinjauFoto(URL.createObjectURL(file));
+              }
+            }}
+            className="w-full rounded-lg border border-garis bg-latar px-3 py-2 text-sm text-teks"
+          />
+        </label>
+        {errors.foto && <p className="text-xs text-bahaya">{errors.foto}</p>}
+        {pratinjauFoto && (
+          <img
+            src={pratinjauFoto}
+            alt="Pratinjau foto barang"
+            className="h-28 w-28 rounded-lg border border-garis bg-latar object-cover"
+          />
+        )}
         <Input
-          label="Link foto utama"
+          label="Atau isi link foto utama"
           name="foto_url"
           placeholder="https://... atau /produk/kopi.svg"
           defaultValue={values.foto_url}

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import FormProduk from "@/components/FormProduk";
 import NavDashboard from "@/components/NavDashboard";
 import { ubahProduk } from "@/app/supplier/actions";
+import { ambilDaftarKategori } from "@/lib/katalog";
 import { KOLOM_PRODUK_KELOLA } from "@/lib/produk";
 import { requireRole } from "@/lib/supabase/server";
 
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HalamanUbahBarangSupplier({ params }) {
   const { supabase, supplier } = await requireRole("supplier");
+  const daftarKategori = (await ambilDaftarKategori()).map((k) => k.nama);
   const { id } = await params;
 
   if (!/^\d+$/.test(id) || !supplier?.id) {
@@ -71,6 +73,7 @@ export default async function HalamanUbahBarangSupplier({ params }) {
         <FormProduk
           produk={produk}
           fotoTambahanAwal={fotoTambahanAwal}
+          daftarKategori={daftarKategori}
           action={ubahDenganId}
           labelTombol="Simpan perubahan"
           batalHref="/supplier"

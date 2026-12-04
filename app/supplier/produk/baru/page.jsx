@@ -2,12 +2,14 @@ import Link from "next/link";
 import FormProduk from "@/components/FormProduk";
 import NavDashboard from "@/components/NavDashboard";
 import { tambahProduk } from "@/app/supplier/actions";
+import { ambilDaftarKategori } from "@/lib/katalog";
 import { requireRole } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function HalamanTambahBarangSupplier() {
   const { supplier } = await requireRole("supplier");
+  const daftarKategori = (await ambilDaftarKategori()).map((k) => k.nama);
   const bolehTambah =
     supplier?.status_verifikasi === "terverifikasi" && supplier?.izin_upload === true;
 
@@ -31,7 +33,12 @@ export default async function HalamanTambahBarangSupplier() {
           Anda belum dapat menambah barang karena akun supplier belum terverifikasi atau izin upload dinonaktifkan.
         </p>
       ) : (
-        <FormProduk action={tambahProduk} labelTombol="Simpan barang" batalHref="/supplier" />
+        <FormProduk
+          daftarKategori={daftarKategori}
+          action={tambahProduk}
+          labelTombol="Simpan barang"
+          batalHref="/supplier"
+        />
       )}
     </div>
   );

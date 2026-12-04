@@ -1,4 +1,5 @@
 import Link from "next/link";
+import KontrolStatusTayang from "@/components/KontrolStatusTayang";
 import TombolHapus from "@/components/TombolHapus";
 import { formatRupiah } from "@/lib/format";
 import { hitungRingkasanKuota } from "@/lib/produk";
@@ -46,11 +47,9 @@ export default function TabelKelolaProduk({
             <th className="px-4 py-3 font-semibold">Kuota 100%</th>
             <th className="px-4 py-3 font-semibold">Status</th>
             {mode === "admin" && <th className="px-4 py-3 font-semibold">Jumlah PO</th>}
-            {mode === "supplier" && (
-              <th className="px-4 py-3 font-semibold">
-                <span className="sr-only">Aksi</span>
-              </th>
-            )}
+            <th className="px-4 py-3 text-right font-semibold">
+              <span className="sr-only">Aksi</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -111,7 +110,12 @@ export default function TabelKelolaProduk({
                   </span>
                 </td>
                 {mode === "admin" && (
-                  <td className="px-4 py-3 font-semibold text-teks">{jumlahPo} PO</td>
+                  <>
+                    <td className="px-4 py-3 font-semibold text-teks">{jumlahPo} PO</td>
+                    <td className="px-4 py-3">
+                      <KontrolStatusTayang produk={produk} />
+                    </td>
+                  </>
                 )}
                 {mode === "supplier" && (
                   <td className="px-4 py-3">

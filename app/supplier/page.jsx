@@ -1,28 +1,42 @@
+import { redirect } from "next/navigation";
+import CariKelola from "@/components/CariKelola";
 import NavDashboard from "@/components/NavDashboard";
+import Paginasi, { buatUrlHalaman } from "@/components/Paginasi";
 import TabelKelolaProduk from "@/components/TabelKelolaProduk";
 import Tombol from "@/components/Tombol";
-import { KOLOM_PRODUK_KELOLA } from "@/lib/produk";
+import { ambilProdukKelola } from "@/lib/katalog";
 import { requireRole } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function HalamanDashboardSupplier() {
+export default async function HalamanDashboardSupplier({ searchParams }) {
   const { supabase, profil, supplier } = await requireRole("supplier");
+  const sp = await searchParams;
+  const q = String(sp?.q ?? "").trim();
+  const halamanReq = Math.max(1, Number.parseInt(String(sp?.halaman ?? "1"), 10) || 1);
 
   let daftarProduk = [];
+  let totalProduk = 0;
+  let halaman = halamanReq;
+  let totalHalaman = 1;
   let pesanError = null;
 
   if (supplier?.id) {
-    const { data, error } = await supabase
-      .from("produk")
-      .select(KOLOM_PRODUK_KELOLA)
-      .eq("supplier_id", supplier.id)
-      .order("created_at", { ascending: false });
+    const hasil = await ambilProdukKelola({
+      supabase,
+      supplierId: supplier.id,
+      q,
+      halaman: halamanReq,
+      perHalaman: 10,
+    });
+    daftarProduk = hasil.daftarProduk;
+    totalProduk = hasil.totalProduk;
+    halaman = hasil.halaman;
+    totalHalaman = hasil.totalHalaman;
+    pesanError = hasil.pesanError;
 
-    if (error) {
-      pesanError = "Gagal mengambil daftar barang Anda dari database. Silakan muat ulang halaman.";
-    } else {
-      daftarProduk = data ?? [];
+    if (!pesanError && totalProduk > 0 && halaman > totalHalaman) {
+      redirect(buatUrlHalaman("/supplier", totalHalaman, { q }));
     }
   }
 
@@ -51,10 +65,21 @@ export default async function HalamanDashboardSupplier() {
         </p>
       )}
 
+      {supplier?.id && (
+        <CariKelola actionPath="/supplier" q={q} totalHasil={totalProduk} />
+      )}
+
       <TabelKelolaProduk
         daftarProduk={daftarProduk}
         mode="supplier"
         pesanError={pesanError}
+      />
+
+      <Paginasi
+        actionPath="/supplier"
+        halaman={halaman}
+        totalHalaman={totalHalaman}
+        params={{ q }}
       />
     </div>
   );
