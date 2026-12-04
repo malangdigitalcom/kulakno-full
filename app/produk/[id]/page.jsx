@@ -7,48 +7,67 @@ import KartuProduk from "@/components/KartuProduk";
 import PemesananProduk from "@/components/PemesananProduk";
 import TombolBagikan from "@/components/TombolBagikan";
 import TombolFavorit from "@/components/TombolFavorit";
-import { ambilIdProdukTerlaris } from "@/lib/katalog";
+import { formatRupiah } from "@/lib/format";
+import { ambilDetailProdukPublik, ambilIdProdukTerlaris } from "@/lib/katalog";
 import { hitungKuota } from "@/lib/kuota";
 import { hitungRingkasanKuota, KOLOM_PRODUK_PUBLIK } from "@/lib/produk";
+import { ambilSiteUrl } from "@/lib/site";
 import { buatClientPublik } from "@/lib/supabase/server";
+import { toko } from "@/lib/toko";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const { produk } = await ambilDetailProdukPublik(id);
+
+  if (!produk) {
+    return {
+      title: `Produk tidak ditemukan — ${toko.nama}`,
+      description: "Produk yang Anda cari tidak tersedia atau belum tayang di Kulakno.",
+    };
+  }
+
+  const { hargaGrosir, satuan, target, terkumpul } = hitungRingkasanKuota(produk);
+  const ringkasanDefault = `${produk.nama} harga grosir ${formatRupiah(hargaGrosir)}/${satuan} saat kuota 100% (${terkumpul}/${target} ${satuan}).`;
+  const deskripsiMentah = String(produk.deskripsi ?? "").trim() || ringkasanDefault;
+  const description =
+    deskripsiMentah.length > 155 ? `${deskripsiMentah.slice(0, 152).trim()}...` : deskripsiMentah;
+
+  const siteUrl = ambilSiteUrl();
+  const urlHalaman = `${siteUrl}/produk/${produk.id}`;
+  const fotoAbsolut = new URL(produk.foto_url || "/produk/kopi.svg", siteUrl).toString();
+  const title = `${produk.nama} — Harga Grosir Kuota 100% | ${toko.nama}`;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `/produk/${produk.id}`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: urlHalaman,
+      siteName: toko.nama,
+      type: "website",
+      images: [{ url: fotoAbsolut, alt: produk.nama }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [fotoAbsolut],
+    },
+  };
+}
+
 export default async function HalamanDetailProduk({ params }) {
   const { id } = await params;
+  const { produk, validId, error: pesanError } = await ambilDetailProdukPublik(id);
 
-  if (!/^\d+$/.test(id)) {
+  if (!validId) {
     notFound();
-  }
-
-  const idProduk = Number(id);
-  if (!Number.isSafeInteger(idProduk) || idProduk <= 0) {
-    notFound();
-  }
-
-  let produk = null;
-  let pesanError = null;
-
-  try {
-    const supabase = buatClientPublik();
-    const { data, error } = await supabase
-      .from("produk")
-      .select(KOLOM_PRODUK_PUBLIK)
-      .eq("id", idProduk)
-      .in("status_tayang", ["aktif", "kuota_tercapai"])
-      .maybeSingle();
-
-    if (error) {
-      pesanError =
-        "Gagal mengambil detail produk dari database. Silakan muat ulang halaman atau coba lagi nanti.";
-    } else {
-      produk = data;
-    }
-  } catch (err) {
-    pesanError =
-      err?.message?.startsWith("Konfigurasi Supabase")
-        ? err.message
-        : "Gagal terhubung ke database produk. Silakan muat ulang halaman atau coba lagi nanti.";
   }
 
   if (pesanError) {

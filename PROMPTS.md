@@ -259,8 +259,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Halaman `/favorit`: ambil id dari localStorage, ambil data via route handler publik `/api/produk?ids=1,2` (maks 50 id, validasi angka, kolom publik saja, hanya produk tayang); state kosong "Belum ada favorit". Tautkan di header.
 - Selesai bila: favorit bertahan setelah reload dan `/favorit` hanya berisi produk favorit.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Hook `useFavorit` (`localStorage` `kulakno-favorit` + sinkronisasi antar tab via `useSyncExternalStore`), komponen `TombolFavorit.jsx` (`aria-pressed`) pada `KartuProduk` dan detail produk, Route Handler publik `/api/produk?ids=...` (`KOLOM_PRODUK_PUBLIK`, maks 50 ID), serta halaman `/favorit` dengan state kosong `"Belum ada favorit"` selesai dibuat dan ditautkan di `Header.jsx`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menggunakan `useSyncExternalStore` pada `useFavorit` dan `stopPropagation` pada tombol hati di kartu agar klik favorit tidak memicu navigasi ke halaman detail dan bebas hydration mismatch.
 
 ## US-25 Mode gelap
 
@@ -271,8 +271,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Audit semua halaman (landing, detail, keranjang, checkout, dashboard umkm/supplier/admin, form, tabel, badge, progress bar): kontras teks ≥ 4.5:1 di kedua mode.
 - Selesai bila: toggle bekerja, pilihan bertahan, tak ada teks tak terbaca.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `app/globals.css` mendefinisikan `@custom-variant dark` dan variabel warna mode terang/gelap dengan kontras ≥ 5.8:1, `app/layout.jsx` memasang skrip anti-flash di `<head>` plus `suppressHydrationWarning`, dan `components/TombolTema.jsx` menyimpan preferensi di `localStorage` `kulakno-tema` dari header. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memisahkan warna teks aksen `.dark .text-utama` (`#5ad2a4`) agar kontras tetap tinggi di atas latar gelap sementara tombol `bg-utama text-white` menjaga kontras putih 6.41:1.
 
 ## US-26 Metadata SEO dan Open Graph
 
@@ -281,8 +281,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Set `metadataBase` di layout dari env server `SITE_URL`. Jangan memuat identitas supplier. Gunakan `cache`/dedup agar query tidak dobel.
 - Selesai bila: judul/deskripsi dinamis dan OG berisi nama + foto produk.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `lib/site.js` (`ambilSiteUrl`), `metadataBase` di `app/layout.jsx`, fungsi terdeduplikasi `ambilDetailProdukPublik` memakai React `cache()` di `lib/katalog.js`, serta `generateMetadata` di `app/produk/[id]/page.jsx` (title, description, canonical, Open Graph, Twitter card, dan fallback `"Produk tidak ditemukan"`) selesai dibuat. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memastikan URL gambar Open Graph selalu dikonversi ke URL absolut berbasis `SITE_URL` dan bebas identitas supplier.
 
 ## US-27 sitemap.xml dan robots.txt
 

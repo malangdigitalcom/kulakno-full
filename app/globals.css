@@ -1,33 +1,68 @@
 @import "tailwindcss";
 
-/*
-  Token desain. Ganti nilai di sini untuk menyesuaikan dengan usahamu.
-  Penjelasan setiap token ada di DESIGN.md.
-*/
-@theme {
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --latar: #ffffff;
+  --permukaan: #f1f5f2;
+  --garis: #dde5e0;
+  --teks: #1b2420;
+  --teks-lembut: #4e5d55;
+  --utama: #1f6b4f;
+  --utama-gelap: #154d39;
+  --harga: #7a4e09;
+  --harga-latar: #fbefd8;
+  --bahaya: #b42318;
+}
+
+.dark {
+  --latar: #0f1714;
+  --permukaan: #18231f;
+  --garis: #2b3c35;
+  --teks: #eef4f1;
+  --teks-lembut: #b2c2ba;
+  --utama: #1f6b4f;
+  --utama-gelap: #154d39;
+  --harga: #fcd38d;
+  --harga-latar: #3b2a10;
+  --bahaya: #f87171;
+}
+
+@theme inline {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  --color-latar: #ffffff;
-  --color-permukaan: #f1f5f2;
-  --color-garis: #dde5e0;
-  --color-teks: #1b2420;
-  --color-teks-lembut: #5b6a62;
+  --color-latar: var(--latar);
+  --color-permukaan: var(--permukaan);
+  --color-garis: var(--garis);
+  --color-teks: var(--teks);
+  --color-teks-lembut: var(--teks-lembut);
 
-  --color-utama: #1f6b4f;
-  --color-utama-gelap: #154d39;
+  --color-utama: var(--utama);
+  --color-utama-gelap: var(--utama-gelap);
 
-  --color-harga: #7a4e09;
-  --color-harga-latar: #fbefd8;
+  --color-harga: var(--harga);
+  --color-harga-latar: var(--harga-latar);
 
-  --color-bahaya: #b42318;
+  --color-bahaya: var(--bahaya);
 }
 
 html {
-  color: var(--color-teks);
-  background: var(--color-latar);
+  color: var(--teks);
+  background: var(--latar);
+}
+
+.dark .text-utama,
+.dark .hover\:text-utama:hover,
+.dark .group:hover .group-hover\:text-utama {
+  color: #5ad2a4;
+}
+
+.dark .border-utama,
+.dark .hover\:border-utama:hover {
+  border-color: #34b384;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-utama);
+  outline: 3px solid var(--utama);
   outline-offset: 2px;
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import TautanKeranjang from "@/components/TautanKeranjang";
+import TombolTema from "@/components/TombolTema";
 import { toko } from "@/lib/toko";
 
 export default function Header() {
@@ -29,6 +30,7 @@ export default function Header() {
             Favorit
           </Link>
           <TautanKeranjang />
+          <TombolTema />
           <Link
             href="/login"
             className="inline-flex items-center justify-center rounded-lg bg-utama px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-utama-gelap"
