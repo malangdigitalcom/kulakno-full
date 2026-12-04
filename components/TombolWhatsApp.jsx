@@ -1,3 +1,5 @@
+"use client";
+
 import { formatRupiah } from "@/lib/format";
 import { hitungPembayaranDpCod } from "@/lib/kalkulasi";
 import { hitungKuota } from "@/lib/kuota";
@@ -33,6 +35,26 @@ export default function TombolWhatsApp({
   const pesan = `Halo ${namaToko}, saya ingin memesan ${produk.nama}${labelVarian} sebanyak ${qty} ${satuan} @ ${formatRupiah(hargaAktif)}/${satuan}. Total ${formatRupiah(total)}, DP ${formatRupiah(nominalDp)}, sisa COD ${formatRupiah(sisaCod)} (${infoKuota}).`;
   const urlWhatsApp = `https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`;
 
+  function catatKlik() {
+    if (!produk?.id || typeof window === "undefined") return;
+    const payload = JSON.stringify({ produkId: produk.id });
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+        const blob = new Blob([payload], { type: "application/json" });
+        navigator.sendBeacon("/api/klik-wa", blob);
+        return;
+      }
+      fetch("/api/klik-wa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Jangan pernah menghambat pembukaan WhatsApp.
+    }
+  }
+
   if (nonaktif) {
     return (
       <span
@@ -49,6 +71,7 @@ export default function TombolWhatsApp({
       href={urlWhatsApp}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={catatKlik}
       className="inline-flex w-full items-center justify-center rounded-lg bg-utama px-5 py-3 font-semibold text-white hover:bg-utama-gelap sm:w-auto"
     >
       Pesan via WhatsApp

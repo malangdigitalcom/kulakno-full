@@ -1,11 +1,12 @@
 import Link from "next/link";
 import BadgeKuota from "@/components/BadgeKuota";
 import HargaGrosir from "@/components/HargaGrosir";
+import TombolBandingkan from "@/components/TombolBandingkan";
 import TombolFavorit from "@/components/TombolFavorit";
 import { hitungKuota } from "@/lib/kuota";
 import { hitungRingkasanKuota } from "@/lib/produk";
 
-export default function KartuProduk({ produk, terlaris = false }) {
+export default function KartuProduk({ produk, terlaris = false, ratingInfo = null }) {
   const { target, terkumpul, satuan } = hitungRingkasanKuota(produk);
   const { persen, status, label } = hitungKuota(produk);
 
@@ -21,7 +22,8 @@ export default function KartuProduk({ produk, terlaris = false }) {
       <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
         <div className="flex items-start justify-between gap-2">
           <BadgeKuota produk={produk} terlaris={terlaris} maks={2} />
-          <div className="ml-auto">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+            <TombolBandingkan produkId={produk.id} namaProduk={produk.nama} />
             <TombolFavorit produkId={produk.id} namaProduk={produk.nama} />
           </div>
         </div>
@@ -34,6 +36,12 @@ export default function KartuProduk({ produk, terlaris = false }) {
         </Link>
 
         <HargaGrosir produk={produk} ukuran="kartu" />
+
+        {ratingInfo && ratingInfo.jumlah > 0 && (
+          <p className="text-xs font-semibold text-harga">
+            ★ {ratingInfo.rataRata} ({ratingInfo.jumlah} ulasan)
+          </p>
+        )}
 
         <div className="mt-auto flex flex-col gap-1.5 pt-2">
           <div className="flex items-center justify-between gap-2 text-xs">

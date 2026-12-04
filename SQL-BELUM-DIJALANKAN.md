@@ -35,3 +35,11 @@ Jalankan blok SQL berikut secara berurutan di **Supabase > SQL Editor > New quer
 ## US-31 — Tabel `kategori` dan `ubah_nama_kategori` (`-- US-31`)
 - Membuat tabel `public.kategori` (`nama`, `slug`, `urutan`), RLS (`kategori_publik_baca`, `kategori_admin_kelola`), seed dari `distinct produk.kategori`, serta fungsi transaksi `public.ubah_nama_kategori(p_id, p_nama, p_slug)`.
 - **Sumber:** blok `-- US-31` di akhir `docs/schema.sql`.
+
+## US-38 — Tabel `ulasan` dan `batas_kirim` (`-- US-38`)
+- Membuat tabel `public.ulasan` dan RLS (`ulasan_publik_baca`, `ulasan_admin_kelola`), serta tabel `public.batas_kirim` (RLS aktif tanpa akses publik untuk rate limiting hash).
+- **Sumber:** blok `-- US-38` di akhir `docs/schema.sql`.
+
+## US-40 — Tabel `klik_wa` (`-- US-40`)
+- Membuat tabel `public.klik_wa` (`produk_id`, `created_at`) dengan RLS aktif tanpa akses publik (insert hanya via server).
+- **Sumber:** blok `-- US-40` di akhir `docs/schema.sql`.

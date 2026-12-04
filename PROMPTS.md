@@ -389,8 +389,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Komponen `TerakhirDilihat` di landing: ambil data via `/api/produk?ids=` (rute dari US-24), tampilkan hanya bila ada hasil (kosong → tidak render apa pun).
 - Selesai bila: riwayat terbatas jumlahnya dan bagian tidak tampil saat kosong.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `CatatDilihat.jsx` di `/produk/[id]` menyimpan maks 8 ID ke `localStorage` `kulakno-terakhir-dilihat`, dan `TerakhirDilihat.jsx` di beranda mengambil data via `/api/produk?ids=` serta tersembunyi saat kosong. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menggunakan `useSyncExternalStore` pada `TerakhirDilihat.jsx` agar sinkron antar tab tanpa hydration mismatch.
 
 ## US-37 Bandingkan 2 produk
 
@@ -399,8 +399,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - `app/bandingkan/page.jsx` (server, `await searchParams`): validasi id angka & berbeda; ambil dua produk tayang dari DB; tampilkan berdampingan foto, kategori, satuan, harga grosir/normal, hemat, kuota & sisa slot, DP %, deskripsi. Bila salah satu/kedua tak ada → `notFound()` atau pesan jelas dengan tautan ke katalog. Responsif (tumpuk di HP). Tanpa identitas supplier.
 - Selesai bila: pilih 2, tolak/ganti >2, perbandingan benar, produk tak ada ditangani.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `lib/useBandingkan.js`, `TombolBandingkan.jsx`, `BarBandingkan.jsx`, dan `/bandingkan` dibuat untuk memilih maks 2 barang, mengganti pilihan terlama pada pilihan ke-3 dengan pesan `"Pilihan lama diganti"`, serta menampilkan perbandingan responsif tanpa identitas supplier. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memvalidasi ID numerik dan berbeda di server serta memanggil `notFound()` bila salah satu produk tidak tayang.
 
 ## US-38 Ulasan dan rating
 
@@ -410,8 +410,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Daftar ulasan (`tampil=true`, terbaru) dan rata-rata + jumlah ulasan di detail; kartu menampilkan bintang rata-rata bila ada. Tanpa identitas supplier.
 - Selesai bila: simpan tervalidasi, daftar & rata-rata benar, spam dasar tertahan.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Blok SQL `-- US-38` (`ulasan` + `batas_kirim`), `lib/rate-limit.js`, `kirimUlasan` (honeypot, 3/jam via hash IP + salt, cooldown cookie, auto-verifikasi PO UMKM), `FormUlasan.jsx`, daftar ulasan & rata-rata di `/produk/[id]`, dan bintang rating di `KartuProduk.jsx` selesai dibuat. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memperbaiki blok `try/catch` ganda di `lib/katalog.js` agar build dan lint berjalan mulus.
 
 ## US-39 Moderasi ulasan di admin
 
@@ -420,8 +420,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Server Action `sembunyikanUlasan`, `tampilkanUlasan`, `hapusUlasan` (konfirmasi untuk hapus), cek sesi + role admin; catat log. Query rata-rata & daftar publik hanya `tampil = true` sehingga ulasan tersembunyi tak tampil dan tak dihitung; `revalidatePath` halaman produk terkait.
 - Selesai bila: sembunyikan/hapus berfungsi dan rata-rata ikut berubah.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Halaman moderasi `/admin/ulasan`, komponen `TombolModerasiUlasan.jsx`, dan Server Action `sembunyikanUlasan`/`tampilkanUlasan`/`hapusUlasan` dibuat dengan filter status, paginasi, log aktivitas, dan `revalidatePath` ke detail produk. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memastikan konfirmasi hapus memakai state inline dua langkah tanpa mengganggu navigasi tabel.
 
 ## US-40 Catat klik pesan WhatsApp
 
@@ -430,8 +430,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Route Handler `POST /api/klik-wa` (body `{ produkId }`, validasi angka & produk tayang, rate limit ringan memakai hash) atau Server Action. Di `TombolWhatsApp` panggil dengan `navigator.sendBeacon`/`fetch(..., { keepalive: true })` **tanpa menunggu** dan **jangan** `preventDefault` agar WA tetap terbuka (hindari popup blocker: buka tab dulu, catat kemudian).
 - Selesai bila: setiap klik menambah 1 baris (`produk_id`, waktu) tanpa data pribadi dan tidak memperlambat WA.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Blok SQL `-- US-40` (`klik_wa`), endpoint `POST /api/klik-wa`, dan pencatatan non-blocking (`sendBeacon`/`keepalive`) di `TombolWhatsApp.jsx` selesai dibuat. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memakai `sendBeacon` tanpa `preventDefault` agar pembukaan tab WhatsApp tetap instan.
 
 ## US-41 Produk paling diminati di dashboard
 

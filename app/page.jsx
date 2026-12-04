@@ -2,7 +2,12 @@ import { redirect } from "next/navigation";
 import FilterKatalog from "@/components/FilterKatalog";
 import KartuProduk from "@/components/KartuProduk";
 import Paginasi, { buatUrlHalaman } from "@/components/Paginasi";
-import { ambilIdProdukTerlaris, ambilKatalogPublik } from "@/lib/katalog";
+import TerakhirDilihat from "@/components/TerakhirDilihat";
+import {
+  ambilIdProdukTerlaris,
+  ambilKatalogPublik,
+  ambilRingkasanRatingProduk,
+} from "@/lib/katalog";
 import { toko } from "@/lib/toko";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +41,7 @@ export default async function HalamanKatalog({ searchParams }) {
     ambilIdProdukTerlaris(3),
   ]);
   const setTerlaris = new Set(terlarisIds);
+  const petaRating = await ambilRingkasanRatingProduk(daftarProduk.map((p) => p.id));
 
   if (!pesanError && totalProduk > 0 && halaman > totalHalaman) {
     redirect(
@@ -89,7 +95,12 @@ export default async function HalamanKatalog({ searchParams }) {
           <>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
               {daftarProduk.map((produk) => (
-                <KartuProduk key={produk.id} produk={produk} terlaris={setTerlaris.has(produk.id)} />
+                <KartuProduk
+                  key={produk.id}
+                  produk={produk}
+                  terlaris={setTerlaris.has(produk.id)}
+                  ratingInfo={petaRating.get(produk.id) ?? null}
+                />
               ))}
             </div>
             <Paginasi
@@ -105,6 +116,7 @@ export default async function HalamanKatalog({ searchParams }) {
           </>
         )}
       </section>
+      <TerakhirDilihat />
     </>
   );
 }

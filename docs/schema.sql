@@ -729,3 +729,56 @@ begin
   where kategori = v_nama_lama;
 end;
 $$;
+
+
+-- US-38: Tabel ulasan & batas_kirim (rate limit hash tanpa IP mentah) + RLS
+create table if not exists public.ulasan (
+  id bigint generated always as identity primary key,
+  produk_id bigint not null references public.produk(id) on delete cascade,
+  nama text not null,
+  rating integer not null check (rating >= 1 and rating <= 5),
+  komentar text not null,
+  terverifikasi_po boolean not null default false,
+  tampil boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+alter table public.ulasan enable row level security;
+
+drop policy if exists "ulasan_publik_baca" on public.ulasan;
+drop policy if exists "ulasan_admin_kelola" on public.ulasan;
+
+create policy "ulasan_publik_baca" on public.ulasan
+  for select to anon, authenticated
+  using (
+    tampil = true
+    and exists (
+      select 1 from public.produk p
+      where p.id = ulasan.produk_id
+        and p.status_tayang in ('aktif', 'kuota_tercapai')
+    )
+  );
+
+create policy "ulasan_admin_kelola" on public.ulasan
+  for all to authenticated
+  using (public.cek_role_pengguna('admin'))
+  with check (public.cek_role_pengguna('admin'));
+
+create table if not exists public.batas_kirim (
+  id bigint generated always as identity primary key,
+  kunci text not null,
+  jenis text not null,
+  dibuat timestamptz not null default now()
+);
+
+alter table public.batas_kirim enable row level security;
+
+
+-- US-40: Tabel klik_wa tanpa data pribadi (hanya produk_id dan waktu)
+create table if not exists public.klik_wa (
+  id bigint generated always as identity primary key,
+  produk_id bigint not null references public.produk(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.klik_wa enable row level security;

@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BadgeKuota from "@/components/BadgeKuota";
+import CatatDilihat from "@/components/CatatDilihat";
+import FormUlasan from "@/components/FormUlasan";
 import GaleriFoto from "@/components/GaleriFoto";
 import HargaGrosir from "@/components/HargaGrosir";
 import KartuProduk from "@/components/KartuProduk";
 import PemesananProduk from "@/components/PemesananProduk";
 import TombolBagikan from "@/components/TombolBagikan";
+import TombolBandingkan from "@/components/TombolBandingkan";
 import TombolFavorit from "@/components/TombolFavorit";
 import { formatRupiah } from "@/lib/format";
 import { ambilDetailProdukPublik, ambilIdProdukTerlaris } from "@/lib/katalog";
@@ -92,38 +95,53 @@ export default async function HalamanDetailProduk({ params }) {
 
   let produkTerkait = [];
   let daftarFoto = [];
+  let daftarUlasan = [];
   let terlarisIds = [];
 
   try {
     const supabase = buatClientPublik();
-    const [{ data: dataFoto }, { data: dataTerkait }, topIds] = await Promise.all([
-      supabase
-        .from("produk_foto")
-        .select("id, url, urutan")
-        .eq("produk_id", produk.id)
-        .order("urutan", { ascending: true })
-        .order("id", { ascending: true }),
-      produk.kategori
-        ? supabase
-            .from("produk")
-            .select(KOLOM_PRODUK_PUBLIK)
-            .in("status_tayang", ["aktif", "kuota_tercapai"])
-            .eq("kategori", produk.kategori)
-            .neq("id", produk.id)
-            .order("progres_kuota", { ascending: false })
-            .order("created_at", { ascending: false })
-            .limit(4)
-        : Promise.resolve({ data: [] }),
-      ambilIdProdukTerlaris(3),
-    ]);
+    const [{ data: dataFoto }, { data: dataTerkait }, { data: dataUlasan }, topIds] =
+      await Promise.all([
+        supabase
+          .from("produk_foto")
+          .select("id, url, urutan")
+          .eq("produk_id", produk.id)
+          .order("urutan", { ascending: true })
+          .order("id", { ascending: true }),
+        produk.kategori
+          ? supabase
+              .from("produk")
+              .select(KOLOM_PRODUK_PUBLIK)
+              .in("status_tayang", ["aktif", "kuota_tercapai"])
+              .eq("kategori", produk.kategori)
+              .neq("id", produk.id)
+              .order("progres_kuota", { ascending: false })
+              .order("created_at", { ascending: false })
+              .limit(4)
+          : Promise.resolve({ data: [] }),
+        supabase
+          .from("ulasan")
+          .select("id, nama, rating, komentar, terverifikasi_po, created_at")
+          .eq("produk_id", produk.id)
+          .eq("tampil", true)
+          .order("created_at", { ascending: false })
+          .limit(30),
+        ambilIdProdukTerlaris(3),
+      ]);
     daftarFoto = dataFoto ?? [];
     produkTerkait = dataTerkait ?? [];
+    daftarUlasan = dataUlasan ?? [];
     terlarisIds = topIds;
   } catch {
     produkTerkait = [];
     daftarFoto = [];
+    daftarUlasan = [];
     terlarisIds = [];
   }
+
+  const totalRating = daftarUlasan.reduce((acc, u) => acc + (Number(u.rating) || 0), 0);
+  const rataRating =
+    daftarUlasan.length > 0 ? (totalRating / daftarUlasan.length).toFixed(1) : null;
 
   const setTerlaris = new Set(terlarisIds);
   const semuaFoto = [produk.foto_url, ...daftarFoto.map((f) => f.url)].filter(Boolean);
@@ -133,6 +151,7 @@ export default async function HalamanDetailProduk({ params }) {
 
   return (
     <div className="py-8 md:py-12">
+      <CatatDilihat produkId={produk.id} />
       <article className="grid gap-8 md:grid-cols-2">
         <GaleriFoto fotos={semuaFoto} namaProduk={produk.nama} />
         <div className="flex flex-col gap-4">
@@ -177,6 +196,7 @@ export default async function HalamanDetailProduk({ params }) {
           </p>
           <PemesananProduk produk={produk}>
             <TombolBagikan namaProduk={produk.nama} />
+            <TombolBandingkan produkId={produk.id} namaProduk={produk.nama} />
             <TombolFavorit produkId={produk.id} namaProduk={produk.nama} />
           </PemesananProduk>
         </div>
@@ -194,6 +214,48 @@ export default async function HalamanDetailProduk({ params }) {
           </div>
         </section>
       )}
+
+      <section aria-labelledby="judul-ulasan" className="mt-12 flex flex-col gap-6 border-t border-garis pt-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="judul-ulasan" className="text-xl font-bold">
+            Ulasan Pembeli UMKM
+          </h2>
+          {rataRating ? (
+            <p className="text-sm font-bold text-harga">
+              ★ {rataRating} dari 5 ({daftarUlasan.length} ulasan)
+            </p>
+          ) : (
+            <p className="text-sm text-teks-lembut">Belum ada ulasan</p>
+          )}
+        </div>
+
+        <div className="grid gap-8 md:grid-cols-2">
+          <FormUlasan produkId={produk.id} />
+
+          <div className="flex flex-col gap-3">
+            {daftarUlasan.length === 0 ? (
+              <p className="rounded-xl border border-garis bg-permukaan p-4 text-sm text-teks-lembut">
+                Belum ada ulasan untuk produk ini.
+              </p>
+            ) : (
+              daftarUlasan.map((u) => (
+                <div key={u.id} className="flex flex-col gap-1.5 rounded-xl border border-garis bg-latar p-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-teks">{u.nama}</span>
+                    <span className="text-xs font-bold text-harga">★ {u.rating}/5</span>
+                  </div>
+                  {u.terverifikasi_po && (
+                    <span className="self-start rounded-full border border-utama bg-permukaan px-2 py-0.5 text-[11px] font-semibold text-utama">
+                      Pembeli PO terverifikasi
+                    </span>
+                  )}
+                  <p className="text-teks-lembut">{u.komentar}</p>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
