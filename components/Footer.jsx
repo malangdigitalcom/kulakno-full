@@ -10,9 +10,14 @@ export default function Footer() {
           <p>{toko.alamat}</p>
           <p>{toko.jamBuka}</p>
         </div>
-        <Link href="/admin" className="self-start underline underline-offset-4 hover:text-utama">
-          Masuk sebagai admin
-        </Link>
+        <div className="flex flex-wrap items-center gap-4 self-start">
+          <Link href="/tentang" className="underline underline-offset-4 hover:text-utama">
+            Tentang &amp; SOP
+          </Link>
+          <Link href="/login" className="underline underline-offset-4 hover:text-utama">
+            Login Akun
+          </Link>
+        </div>
       </div>
     </footer>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TautanKeranjang from "@/components/TautanKeranjang";
 import { toko } from "@/lib/toko";
 
 export default function Header() {
@@ -15,6 +16,19 @@ export default function Header() {
           >
             Cek Kuota
           </Link>
+          <Link
+            href="/tentang"
+            className="inline-flex items-center justify-center rounded-lg border border-garis bg-latar px-3 py-2 text-sm font-semibold text-teks transition-colors hover:border-utama hover:text-utama"
+          >
+            Tentang
+          </Link>
+          <Link
+            href="/favorit"
+            className="inline-flex items-center justify-center rounded-lg border border-garis bg-latar px-3 py-2 text-sm font-semibold text-teks transition-colors hover:border-utama hover:text-utama"
+          >
+            Favorit
+          </Link>
+          <TautanKeranjang />
           <Link
             href="/login"
             className="inline-flex items-center justify-center rounded-lg bg-utama px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-utama-gelap"

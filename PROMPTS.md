@@ -216,8 +216,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Kontras badge terbaca di mode terang/gelap.
 - Selesai bila: tampil di kartu & detail dan sesuai data.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `components/HargaGrosir.jsx` dan `components/BadgeKuota.jsx` dibuat untuk menampilkan harga grosir tebal, harga normal dicoret + nominal/persen hemat, serta maksimal 2 badge prioritas (**Kuota 100%** > **Hampir Penuh** > **Terlaris** > **Baru**) yang diterapkan pada `KartuProduk.jsx` dan `app/produk/[id]/page.jsx`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menghitung 3 produk terlaris di server via `ambilIdProdukTerlaris` di `lib/katalog.js` dengan klien admin yang hanya mengembalikan ID produk tanpa data UMKM atau supplier.
 
 ## US-21 Keranjang, checkout DP + COD & dashboard UMKM
 
@@ -228,8 +228,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - **D. Dashboard `/umkm`:** daftar PO milik sendiri (RLS `umkm_baca_po_sendiri`): kode PO, nama produk, jumlah slot, progres kuota 100%, `status_po`, status & nominal DP, sisa COD, `cod_dilunasi_at`. Sertakan bagian **Katalog & Kuota Bahan Baku** (pakai komponen katalog US-11/15/16) dan tombol "Kirim ringkasan ke WhatsApp" (`wa.me` ke nomor Kulakno berisi kode PO, item, total, DP, sisa COD). Tanpa identitas supplier (hanya "Kulakno" / kode batch).
 - Selesai bila: keempat kriteria US-21 lolos; uji race dengan dua checkout slot terakhir bersamaan (salah satu ditolak).
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `KeranjangProvider.jsx` (berbasis `useSyncExternalStore` + `localStorage`), `/keranjang`, `ambilDataKeranjang`, `/checkout` (`buatCheckout` + RPC `proses_checkout_dp`), blok SQL `-- US-21`, dan Dashboard UMKM `/umkm` (daftar PO, progres kuota, status DP/COD, katalog bahan baku, serta tombol ringkasan WA) selesai dibangun. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memakai `useSyncExternalStore` pada `KeranjangProvider` untuk menghindari hydration mismatch dan error lint `set-state-in-effect`, serta mewajibkan login lebih dulu bila email checkout sudah terdaftar.
 
 ## US-22 Halaman Tentang, SOP Group-Buying, DP + COD dan kontak
 
@@ -238,8 +238,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Tautkan di header/footer. Tambah `metadata` judul/deskripsi.
 - Selesai bila: semua bagian ada dan tautan navigasi/footer berfungsi.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Halaman `/tentang` dibuat sebagai Server Component beserta `metadata` SEO berisi profil Kulakno, cara kerja harga grosir kuota 100%, contoh hitung DP + COD, alur PO terpusat via Admin tanpa menyebut supplier, area/jam buka, dan kontak resmi dari `lib/toko.js`; ditautkan di `Header.jsx` dan `Footer.jsx`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Mengganti tautan footer `"Masuk sebagai admin"` dengan `"Tentang & SOP"` dan `"Login Akun"` agar sesuai arsitektur navigasi multi-role Kulakno.
 
 ## US-23 Bagikan atau salin link produk
 
@@ -248,8 +248,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Umpan balik "Link tersalin" (`aria-live="polite"`, hilang ±2 detik); abaikan error saat user membatalkan share.
 - Selesai bila: berfungsi di HP (share sheet) dan laptop (salin) dengan pesan terlihat.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `components/TombolBagikan.jsx` dibuat memakai `navigator.share` (mengabaikan `AbortError` saat dibatalkan) dengan fallback `navigator.clipboard.writeText` dan `document.execCommand("copy")` serta umpan balik `"Link tersalin"` (`aria-live="polite"`) selama ±2 detik, terpasang di `app/produk/[id]/page.jsx`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menambahkan fallback input sementara saat clipboard browser menolak izin agar salin link tetap berjalan di perangkat tanpa dukungan Web Share API.
 
 ## US-24 Favorit tersimpan di browser
 
@@ -591,9 +591,9 @@ Temuan awal dari tinjauan `docs/schema.sql` (isi kolom **Status** saat sudah dip
 | 1 | Policy `supplier_kelola_produk_sendiri` (`for all`) memungkinkan supplier mengubah `status_tayang`, `kuota_terkumpul`, `dp_persen` | Supplier bisa menayangkan sendiri/memanipulasi kuota | US-08 (trigger) | Selesai (kode & blok `-- US-08` di `docs/schema.sql`) |
 | 2 | Policy `umkm_buat_po_sendiri` mengizinkan `insert` langsung ke `po_pesanan` | UMKM bisa membuat PO dengan DP/harga sendiri | US-53 | Belum (policy sudah dihapus di skema dasar) |
 | 3 | Policy `admin_kelola_semua_produk` termasuk `insert` | Admin bisa menambah barang atas nama supplier (melanggar PRD) | US-52 | Belum (policy terpisah sudah ada di skema dasar) |
-| 4 | `proses_simulasi_dp_po` memakai `auth.uid()`, padahal checkout terjadi sebelum login | DP tidak bisa diproses saat checkout pertama | US-21 (`proses_checkout_dp`) | Belum |
+| 4 | `proses_simulasi_dp_po` memakai `auth.uid()`, padahal checkout terjadi sebelum login | DP tidak bisa diproses saat checkout pertama | US-21 (`proses_checkout_dp`) | Selesai (`proses_checkout_dp` dipanggil server setelah validasi) |
 | 5 | Saat kuota 100%, hanya PO terakhir yang jadi `kuota_100`; PO lain tetap `menunggu_kuota` | Status PO tidak konsisten | US-53 | Belum |
-| 6 | `v_harga_pakai` memakai `case` dengan dua cabang sama; `kode_po` dari `random()` bisa bentrok | Kode membingungkan & risiko duplikat | US-21 | Belum |
+| 6 | `v_harga_pakai` memakai `case` dengan dua cabang sama; `kode_po` dari `random()` bisa bentrok | Kode membingungkan & risiko duplikat | US-21 | Selesai (`po_kode_seq` + index unik `referensi_simulasi_dp`) |
 | 7 | Kolom `produk.supplier_id` ikut terbaca publik bila memakai `select("*")` | Kunci internal supplier terekspos | US-07, US-15 (kolom eksplisit) | Selesai (`KOLOM_PRODUK_PUBLIK` di `lib/produk.js`) |
 | 8 | FK `po_pesanan.produk_id` bersifat `restrict` | Hapus barang ber-PO gagal | US-10 | Selesai (`hapusProduk` tangkap `23503`) |
 | 9 | `foto_url` data awal (`/produk/kopi.svg`, dst.) tidak cocok dengan nama barang | Foto salah di katalog | US-29 | Belum |

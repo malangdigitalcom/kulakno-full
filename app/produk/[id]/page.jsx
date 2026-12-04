@@ -5,6 +5,8 @@ import GaleriFoto from "@/components/GaleriFoto";
 import HargaGrosir from "@/components/HargaGrosir";
 import KartuProduk from "@/components/KartuProduk";
 import PemesananProduk from "@/components/PemesananProduk";
+import TombolBagikan from "@/components/TombolBagikan";
+import TombolFavorit from "@/components/TombolFavorit";
 import { ambilIdProdukTerlaris } from "@/lib/katalog";
 import { hitungKuota } from "@/lib/kuota";
 import { hitungRingkasanKuota, KOLOM_PRODUK_PUBLIK } from "@/lib/produk";
@@ -154,7 +156,10 @@ export default async function HalamanDetailProduk({ params }) {
           <p className="max-w-prose leading-relaxed text-teks-lembut">
             {produk.deskripsi || "Produk bahan baku/kemasan kuliner group-buying melalui Kulakno."}
           </p>
-          <PemesananProduk produk={produk} />
+          <PemesananProduk produk={produk}>
+            <TombolBagikan namaProduk={produk.nama} />
+            <TombolFavorit produkId={produk.id} namaProduk={produk.nama} />
+          </PemesananProduk>
         </div>
       </article>
 

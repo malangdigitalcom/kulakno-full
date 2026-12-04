@@ -23,3 +23,7 @@ Jalankan blok SQL berikut secara berurutan di **Supabase > SQL Editor > New quer
 ## US-18 — Tabel `produk_foto` (`-- US-18`)
 - Membuat tabel `public.produk_foto` (`produk_id`, `url`, `urutan`) dan RLS policy untuk akses baca publik produk tayang, kelola oleh supplier pemilik terverifikasi, serta admin.
 - **Sumber:** blok `-- US-18` di akhir `docs/schema.sql`.
+
+## US-21 — Index unik `referensi_simulasi_dp` (`-- US-21`)
+- Membuat unique partial index `po_pesanan_referensi_dp_uidx` pada `public.po_pesanan (referensi_simulasi_dp)`.
+- **Sumber:** blok `-- US-21` di akhir `docs/schema.sql`.

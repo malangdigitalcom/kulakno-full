@@ -1,6 +1,7 @@
 import Link from "next/link";
 import BadgeKuota from "@/components/BadgeKuota";
 import HargaGrosir from "@/components/HargaGrosir";
+import TombolFavorit from "@/components/TombolFavorit";
 import { hitungKuota } from "@/lib/kuota";
 import { hitungRingkasanKuota } from "@/lib/produk";
 
@@ -9,22 +10,28 @@ export default function KartuProduk({ produk, terlaris = false }) {
   const { persen, status, label } = hitungKuota(produk);
 
   return (
-    <Link
-      href={`/produk/${produk.id}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-garis bg-latar transition-colors hover:border-utama"
-    >
-      <img
-        src={produk.foto_url || "/produk/kopi.svg"}
-        alt={produk.nama}
-        className="aspect-square w-full bg-permukaan object-cover"
-      />
+    <div className="group flex flex-col overflow-hidden rounded-2xl border border-garis bg-latar transition-colors hover:border-utama">
+      <Link href={`/produk/${produk.id}`} className="block">
+        <img
+          src={produk.foto_url || "/produk/kopi.svg"}
+          alt={produk.nama}
+          className="aspect-square w-full bg-permukaan object-cover"
+        />
+      </Link>
       <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
-        <BadgeKuota produk={produk} terlaris={terlaris} maks={2} />
+        <div className="flex items-start justify-between gap-2">
+          <BadgeKuota produk={produk} terlaris={terlaris} maks={2} />
+          <div className="ml-auto">
+            <TombolFavorit produkId={produk.id} namaProduk={produk.nama} />
+          </div>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-teks-lembut">
           <span>{produk.kategori || "Bahan baku"}</span>
           <span>per {satuan}</span>
         </div>
-        <h3 className="font-semibold leading-snug group-hover:text-utama">{produk.nama}</h3>
+        <Link href={`/produk/${produk.id}`} className="font-semibold leading-snug group-hover:text-utama">
+          {produk.nama}
+        </Link>
 
         <HargaGrosir produk={produk} ukuran="kartu" />
 
@@ -61,6 +68,6 @@ export default function KartuProduk({ produk, terlaris = false }) {
           </p>
         </div>
       </div>
-    </Link>
+    </div>
   );
 }

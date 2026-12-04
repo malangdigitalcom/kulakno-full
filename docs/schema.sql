@@ -637,3 +637,9 @@ create policy "produk_foto_admin_kelola" on public.produk_foto
   for all to authenticated
   using (public.cek_role_pengguna('admin'))
   with check (public.cek_role_pengguna('admin'));
+
+
+-- US-21: Index unik referensi_simulasi_dp pada po_pesanan & pastikan proses_checkout_dp memakai po_kode_seq
+create unique index if not exists po_pesanan_referensi_dp_uidx
+  on public.po_pesanan (referensi_simulasi_dp)
+  where referensi_simulasi_dp is not null;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useKeranjang } from "@/components/KeranjangProvider";
 import TombolWhatsApp from "@/components/TombolWhatsApp";
 import { formatRupiah } from "@/lib/format";
 import { hitungPembayaranDpCod } from "@/lib/kalkulasi";
@@ -13,6 +14,7 @@ export default function PemesananProduk({
   namaToko,
   children,
 }) {
+  const { tambahItem } = useKeranjang();
   const { hargaGrosir, satuan } = hitungRingkasanKuota(produk);
   const { sisaSlot, bisaDipesan, label: labelKuota } = hitungKuota(produk);
   const daftarVarianKemasan = String(produk?.varian_kemasan ?? "")
@@ -22,6 +24,7 @@ export default function PemesananProduk({
 
   const [jumlah, setJumlah] = useState(1);
   const [varianTerpilih, setVarianTerpilih] = useState(daftarVarianKemasan[0] ?? "");
+  const [notifKeranjang, setNotifKeranjang] = useState(false);
 
   const nonaktif = !bisaDipesan;
   const maksQty = Math.max(1, sisaSlot);
@@ -118,6 +121,23 @@ export default function PemesananProduk({
       </div>
 
       <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          disabled={nonaktif}
+          onClick={() => {
+            tambahItem({
+              produkId: produk.id,
+              qty: qtyValid,
+              varianId: null,
+              varianLabel: varianTerpilih || "",
+            });
+            setNotifKeranjang(true);
+            setTimeout(() => setNotifKeranjang(false), 2000);
+          }}
+          className="inline-flex w-full items-center justify-center rounded-lg border border-utama bg-latar px-5 py-3 font-semibold text-utama transition-colors hover:bg-permukaan disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        >
+          {nonaktif ? labelKuota : "Tambah ke keranjang"}
+        </button>
         <TombolWhatsApp
           produk={produk}
           jumlah={qtyValid}
@@ -128,6 +148,11 @@ export default function PemesananProduk({
         />
         {children}
       </div>
+      {notifKeranjang && (
+        <p role="status" className="text-xs font-semibold text-utama">
+          Ditambahkan ke keranjang.
+        </p>
+      )}
     </div>
   );
 }
