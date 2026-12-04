@@ -782,3 +782,101 @@ create table if not exists public.klik_wa (
 );
 
 alter table public.klik_wa enable row level security;
+
+
+-- US-41: Fungsi top_klik_wa hanya dapat dipanggil oleh admin
+create or replace function public.top_klik_wa(p_limit integer default 5)
+returns table (
+  produk_id bigint,
+  nama text,
+  total_klik bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_limit integer := greatest(1, least(coalesce(p_limit, 5), 50));
+begin
+  if not public.cek_role_pengguna('admin') then
+    raise exception 'Akses ditolak: hanya admin';
+  end if;
+
+  return query
+  select
+    k.produk_id,
+    p.nama,
+    count(k.id)::bigint as total_klik
+  from public.klik_wa k
+  join public.produk p on p.id = k.produk_id
+  group by k.produk_id, p.nama
+  order by total_klik desc, k.produk_id asc
+  limit v_limit;
+end;
+$$;
+
+revoke all on function public.top_klik_wa(integer) from public;
+grant execute on function public.top_klik_wa(integer) to authenticated;
+
+
+-- US-42: Tabel banner promo di beranda
+create table if not exists public.banner (
+  id bigint generated always as identity primary key,
+  judul text not null,
+  teks text,
+  gambar_url text,
+  tautan text,
+  aktif boolean not null default true,
+  urutan integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+alter table public.banner enable row level security;
+
+drop policy if exists "banner_publik_baca" on public.banner;
+drop policy if exists "banner_admin_kelola" on public.banner;
+
+create policy "banner_publik_baca" on public.banner
+  for select to anon, authenticated
+  using (aktif = true);
+
+create policy "banner_admin_kelola" on public.banner
+  for all to authenticated
+  using (public.cek_role_pengguna('admin'))
+  with check (public.cek_role_pengguna('admin'));
+
+
+-- US-43: Tabel pengaturan_toko satu baris (id = 1)
+create table if not exists public.pengaturan_toko (
+  id integer primary key check (id = 1),
+  nama text not null,
+  no_wa text not null,
+  jam_operasional text not null,
+  alamat text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.pengaturan_toko enable row level security;
+
+drop policy if exists "pengaturan_publik_baca" on public.pengaturan_toko;
+drop policy if exists "pengaturan_admin_kelola" on public.pengaturan_toko;
+
+create policy "pengaturan_publik_baca" on public.pengaturan_toko
+  for select to anon, authenticated
+  using (true);
+
+create policy "pengaturan_admin_kelola" on public.pengaturan_toko
+  for all to authenticated
+  using (public.cek_role_pengguna('admin'))
+  with check (public.cek_role_pengguna('admin'));
+
+insert into public.pengaturan_toko (id, nama, no_wa, jam_operasional, alamat)
+values (
+  1,
+  'Kulakno',
+  '6289524598915',
+  'Setiap hari, 08.00–20.00',
+  'Jl.Karangploso No.115 Kabupaten Malang Jawa Timur'
+)
+on conflict (id) do nothing;

@@ -43,3 +43,15 @@ Jalankan blok SQL berikut secara berurutan di **Supabase > SQL Editor > New quer
 ## US-40 — Tabel `klik_wa` (`-- US-40`)
 - Membuat tabel `public.klik_wa` (`produk_id`, `created_at`) dengan RLS aktif tanpa akses publik (insert hanya via server).
 - **Sumber:** blok `-- US-40` di akhir `docs/schema.sql`.
+
+## US-41 — Fungsi `top_klik_wa` (`-- US-41`)
+- Membuat fungsi `public.top_klik_wa(p_limit integer default 5)` (`security definer`) yang memeriksa `cek_role_pengguna('admin')` dan mengembalikan 5 produk dengan klik WhatsApp terbanyak.
+- **Sumber:** blok `-- US-41` di akhir `docs/schema.sql`.
+
+## US-42 — Tabel `banner` (`-- US-42`)
+- Membuat tabel `public.banner` dan RLS policy (`banner_publik_baca` hanya untuk banner aktif, `banner_admin_kelola` untuk admin).
+- **Sumber:** blok `-- US-42` di akhir `docs/schema.sql`.
+
+## US-43 — Tabel `pengaturan_toko` (`-- US-43`)
+- Membuat tabel satu baris `public.pengaturan_toko` (`id = 1`), RLS baca publik & kelola admin, serta data awal dari `lib/toko.js`.
+- **Sumber:** blok `-- US-43` di akhir `docs/schema.sql`.

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { panggilGemini, sanitasiTeksTanpaSupplier } from "@/lib/gemini";
+import { catatLog } from "@/lib/log";
 import { requireActionRole } from "@/lib/supabase/server";
 import { hapusFotoStorageJikaAman, uploadFoto } from "@/lib/upload-foto";
 import { validasiProduk } from "@/lib/validasi";
@@ -134,6 +135,15 @@ export async function tambahProduk(stateSebelumnya, formData) {
   if (produkBaru?.id && fotoTambahan.urls.length > 0) {
     await sinkronFotoTambahan(supabase, produkBaru.id, fotoTambahan.urls);
   }
+
+  await catatLog({
+    aktorUserId: auth.user.id,
+    aktorRole: "supplier",
+    aksi: "tambah_produk",
+    targetTabel: "produk",
+    targetId: String(produkBaru?.id ?? ""),
+    catatan: `Supplier ${supplier.kode_mitra} menambah "${validasi.parsed.nama}" (menunggu_izin)`,
+  });
 
   revalidatePath("/supplier");
   revalidatePath("/admin");
@@ -292,6 +302,15 @@ export async function ubahProduk(produkId, stateSebelumnya, formData) {
 
   await sinkronFotoTambahan(supabase, idProduk, fotoTambahan.urls);
 
+  await catatLog({
+    aktorUserId: auth.user.id,
+    aktorRole: "supplier",
+    aksi: "ubah_produk",
+    targetTabel: "produk",
+    targetId: String(idProduk),
+    catatan: `Supplier ${supplier.kode_mitra} memperbarui barang "${produkLama.nama}"`,
+  });
+
   revalidatePath("/supplier");
   revalidatePath("/admin");
   revalidatePath("/");
@@ -347,6 +366,15 @@ export async function hapusProduk(produkId) {
       error: "Gagal menghapus barang dari database. Silakan coba lagi.",
     };
   }
+
+  await catatLog({
+    aktorUserId: auth.user.id,
+    aktorRole: "supplier",
+    aksi: "hapus_produk",
+    targetTabel: "produk",
+    targetId: String(idProduk),
+    catatan: `Supplier ${supplier.kode_mitra} menghapus barang "${produk.nama}"`,
+  });
 
   revalidatePath("/supplier");
   revalidatePath("/admin");

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { catatLog } from "@/lib/log";
 import { buatClientAdmin } from "@/lib/supabase/admin";
 import { ambilSesiPengguna } from "@/lib/supabase/server";
 
@@ -192,18 +193,14 @@ export async function buatCheckout(stateSebelumnya, formData) {
       };
     }
 
-    try {
-      await supabaseAdmin.from("log_aktivitas").insert({
-        aktor_user_id: umkmUserId,
-        aktor_role: "umkm",
-        aksi: "checkout_simulasi_dp",
-        target_tabel: "po_pesanan",
-        target_id: (hasilPo ?? []).map((p) => p.kode_po).join(","),
-        catatan: `Checkout DP ${(hasilPo ?? []).length} item PO`,
-      });
-    } catch {
-      // Abaikan kegagalan log sekunder agar checkout tetap sukses.
-    }
+    await catatLog({
+      aktorUserId: umkmUserId,
+      aktorRole: "umkm",
+      aksi: "checkout_simulasi_dp",
+      targetTabel: "po_pesanan",
+      targetId: (hasilPo ?? []).map((p) => p.kode_po).join(","),
+      catatan: `Checkout DP ${(hasilPo ?? []).length} item PO`,
+    });
 
     revalidatePath("/");
     revalidatePath("/umkm");

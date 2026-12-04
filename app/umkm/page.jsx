@@ -6,8 +6,8 @@ import Paginasi, { buatUrlHalaman } from "@/components/Paginasi";
 import { formatRupiah } from "@/lib/format";
 import { ambilIdProdukTerlaris, ambilKatalogPublik } from "@/lib/katalog";
 import { hitungKuota } from "@/lib/kuota";
+import { ambilPengaturan } from "@/lib/pengaturan";
 import { requireRole } from "@/lib/supabase/server";
-import { toko } from "@/lib/toko";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +31,7 @@ export default async function HalamanDashboardUmkm({ searchParams }) {
     },
     terlarisIds,
     { data: daftarPo },
+    pengaturan,
   ] = await Promise.all([
     ambilKatalogPublik({
       q,
@@ -47,6 +48,7 @@ export default async function HalamanDashboardUmkm({ searchParams }) {
       )
       .eq("umkm_user_id", user.id)
       .order("created_at", { ascending: false }),
+    ambilPengaturan(),
   ]);
 
   if (!pesanError && totalProduk > 0 && halaman > totalHalaman) {
@@ -61,11 +63,11 @@ export default async function HalamanDashboardUmkm({ searchParams }) {
 
   const setTerlaris = new Set(terlarisIds);
   const adaFilter = Boolean(q || kategori);
-  const nomorWaKulakno = String(toko.nomorWhatsApp).replace(/\D/g, "");
+  const nomorWaKulakno = String(pengaturan.no_wa).replace(/\D/g, "");
 
   const ringkasanWa =
     (daftarPo ?? []).length > 0
-      ? `Halo ${toko.nama}, ini ringkasan PO saya:\n` +
+      ? `Halo ${pengaturan.nama}, ini ringkasan PO saya:\n` +
         (daftarPo ?? [])
           .slice(0, 5)
           .map(

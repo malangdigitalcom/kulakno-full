@@ -1,23 +1,29 @@
 import Link from "next/link";
 import { formatRupiah } from "@/lib/format";
-import { toko } from "@/lib/toko";
+import { ambilPengaturan } from "@/lib/pengaturan";
 
-export const metadata = {
-  title: `Tentang ${toko.nama} — SOP Group-Buying, DP + COD & Kontak`,
-  description: `Pelajari mekanisme group-buying kuota 100%, simulasi DP, pelunasan COD, alur PO terpusat, dan kontak resmi ${toko.nama}.`,
-};
+export const dynamic = "force-dynamic";
 
-export default function HalamanTentang() {
-  const nomorWa = String(toko.nomorWhatsApp).replace(/\D/g, "");
+export async function generateMetadata() {
+  const pengaturan = await ambilPengaturan();
+  return {
+    title: `Tentang ${pengaturan.nama} — SOP Group-Buying, DP + COD & Kontak`,
+    description: `Pelajari mekanisme group-buying kuota 100%, simulasi DP, pelunasan COD, alur PO terpusat, dan kontak resmi ${pengaturan.nama}.`,
+  };
+}
+
+export default async function HalamanTentang() {
+  const pengaturan = await ambilPengaturan();
+  const nomorWa = String(pengaturan.no_wa).replace(/\D/g, "");
 
   return (
     <div className="flex flex-col gap-8 py-8 md:py-12">
       <section className="flex flex-col gap-3">
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-          Tentang {toko.nama}
+          Tentang {pengaturan.nama}
         </h1>
         <p className="max-w-prose leading-relaxed text-teks-lembut">
-          {toko.nama} adalah platform <em>group-buying</em> bahan baku dan kemasan kuliner untuk pelaku UMKM di Malang dan sekitarnya (kafe, warung kopi, rumah makan, dan katering). Dengan membeli bersama UMKM lain, usaha skala kecil tetap mendapatkan harga grosir tanpa harus menimbun stok besar sendirian.
+          {pengaturan.nama} adalah platform <em>group-buying</em> bahan baku dan kemasan kuliner untuk pelaku UMKM di Malang dan sekitarnya (kafe, warung kopi, rumah makan, dan katering). Dengan membeli bersama UMKM lain, usaha skala kecil tetap mendapatkan harga grosir tanpa harus menimbun stok besar sendirian.
         </p>
       </section>
 
@@ -59,7 +65,7 @@ export default function HalamanTentang() {
           <li>Pelunasan sisa <strong>COD</strong> dilakukan saat serah terima barang dan dicatat resmi oleh Admin Kulakno.</li>
         </ol>
         <p className="mt-2 rounded-lg border border-garis bg-permukaan px-4 py-3 text-sm text-teks">
-          Seluruh komunikasi, konfirmasi PO, distribusi, dan komplain dilakukan secara terpusat melalui <strong>Admin {toko.nama}</strong>. Semua barang disalurkan atas nama <strong>{toko.nama}</strong> demi menjaga transparansi harga grosir dan keamanan transaksi bersama.
+          Seluruh komunikasi, konfirmasi PO, distribusi, dan komplain dilakukan secara terpusat melalui <strong>Admin {pengaturan.nama}</strong>. Semua barang disalurkan atas nama <strong>{pengaturan.nama}</strong> demi menjaga transparansi harga grosir dan keamanan transaksi bersama.
         </p>
       </section>
 
@@ -68,16 +74,16 @@ export default function HalamanTentang() {
         <div className="grid gap-3 text-sm text-teks-lembut sm:grid-cols-2">
           <div>
             <p className="font-semibold text-teks">Area &amp; Alamat Operasional</p>
-            <p>{toko.alamat}</p>
+            <p>{pengaturan.alamat}</p>
           </div>
           <div>
             <p className="font-semibold text-teks">Jam Operasional</p>
-            <p>{toko.jamBuka}</p>
+            <p>{pengaturan.jam_operasional}</p>
           </div>
         </div>
         <div className="mt-2 flex flex-wrap gap-3">
           <a
-            href={`https://wa.me/${nomorWa}?text=${encodeURIComponent(`Halo Admin ${toko.nama}, saya ingin bertanya mengenai kuota group-buying.`)}`}
+            href={`https://wa.me/${nomorWa}?text=${encodeURIComponent(`Halo Admin ${pengaturan.nama}, saya ingin bertanya mengenai kuota group-buying.`)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center rounded-lg bg-utama px-4 py-2.5 text-sm font-semibold text-white hover:bg-utama-gelap"

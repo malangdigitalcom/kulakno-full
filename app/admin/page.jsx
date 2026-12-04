@@ -12,10 +12,11 @@ export default async function HalamanAdmin() {
   let daftarProduk = [];
   let daftarPo = [];
   let jumlahSupplierMenunggu = 0;
+  let topKlikWa = [];
   let pesanError = null;
 
   try {
-    const [resProduk, resPo, resSupplier] = await Promise.all([
+    const [resProduk, resPo, resSupplier, resTopKlik] = await Promise.all([
       supabase
         .from("produk")
         .select(KOLOM_PRODUK_KELOLA)
@@ -28,6 +29,7 @@ export default async function HalamanAdmin() {
         .from("profil_supplier")
         .select("id", { count: "exact", head: true })
         .eq("status_verifikasi", "menunggu"),
+      supabase.rpc("top_klik_wa", { p_limit: 5 }),
     ]);
 
     if (resProduk.error) {
@@ -36,6 +38,9 @@ export default async function HalamanAdmin() {
       daftarProduk = resProduk.data ?? [];
       daftarPo = resPo.data ?? [];
       jumlahSupplierMenunggu = resSupplier.count ?? 0;
+      if (!resTopKlik.error && Array.isArray(resTopKlik.data)) {
+        topKlikWa = resTopKlik.data;
+      }
     }
   } catch {
     pesanError = "Gagal terhubung ke database operasional.";
@@ -179,6 +184,35 @@ export default async function HalamanAdmin() {
                     </li>
                   ))}
                 </ul>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-garis bg-latar p-5 md:col-span-2">
+              <h2 className="text-base font-bold">5 Produk Paling Diminati</h2>
+              <p className="mt-0.5 text-xs text-teks-lembut">
+                Berdasarkan jumlah klik tombol Pesan via WhatsApp.
+              </p>
+              {topKlikWa.length === 0 ? (
+                <p className="mt-3 text-sm text-teks-lembut">Belum ada data klik</p>
+              ) : (
+                <ol className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                  {topKlikWa.map((item, idx) => (
+                    <li
+                      key={item.produk_id}
+                      className="flex flex-col justify-between gap-2 rounded-xl border border-garis bg-permukaan p-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-utama text-xs font-bold text-white">
+                          {idx + 1}
+                        </span>
+                        <span className="text-xs font-bold text-utama">
+                          {Number(item.total_klik ?? 0)} klik
+                        </span>
+                      </div>
+                      <p className="line-clamp-2 text-sm font-semibold text-teks">{item.nama}</p>
+                    </li>
+                  ))}
+                </ol>
               )}
             </div>
           </section>

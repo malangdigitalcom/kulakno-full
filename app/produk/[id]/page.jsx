@@ -13,6 +13,7 @@ import TombolFavorit from "@/components/TombolFavorit";
 import { formatRupiah } from "@/lib/format";
 import { ambilDetailProdukPublik, ambilIdProdukTerlaris } from "@/lib/katalog";
 import { hitungKuota } from "@/lib/kuota";
+import { ambilPengaturan } from "@/lib/pengaturan";
 import { hitungRingkasanKuota, KOLOM_PRODUK_PUBLIK } from "@/lib/produk";
 import { ambilSiteUrl } from "@/lib/site";
 import { buatClientPublik } from "@/lib/supabase/server";
@@ -97,6 +98,7 @@ export default async function HalamanDetailProduk({ params }) {
   let daftarFoto = [];
   let daftarUlasan = [];
   let terlarisIds = [];
+  const pengaturan = await ambilPengaturan();
 
   try {
     const supabase = buatClientPublik();
@@ -194,7 +196,11 @@ export default async function HalamanDetailProduk({ params }) {
           <p className="max-w-prose leading-relaxed text-teks-lembut">
             {produk.deskripsi || "Produk bahan baku/kemasan kuliner group-buying melalui Kulakno."}
           </p>
-          <PemesananProduk produk={produk}>
+          <PemesananProduk
+            produk={produk}
+            nomorWa={pengaturan.no_wa}
+            namaToko={pengaturan.nama}
+          >
             <TombolBagikan namaProduk={produk.nama} />
             <TombolBandingkan produkId={produk.id} namaProduk={produk.nama} />
             <TombolFavorit produkId={produk.id} namaProduk={produk.nama} />

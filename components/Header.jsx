@@ -1,14 +1,16 @@
 import Link from "next/link";
 import TautanKeranjang from "@/components/TautanKeranjang";
 import TombolTema from "@/components/TombolTema";
-import { toko } from "@/lib/toko";
+import { ambilPengaturan } from "@/lib/pengaturan";
 
-export default function Header() {
+export default async function Header() {
+  const pengaturan = await ambilPengaturan();
+
   return (
     <header className="border-b border-garis bg-latar">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
         <Link href="/" className="text-lg font-extrabold tracking-tight text-utama">
-          {toko.nama}
+          {pengaturan.nama}
         </Link>
         <nav aria-label="Navigasi utama" className="flex flex-wrap items-center gap-2 sm:gap-3">
           <Link

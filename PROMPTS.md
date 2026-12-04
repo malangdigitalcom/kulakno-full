@@ -440,8 +440,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Kartu "5 Produk Paling Diminati" di `/admin` (US-30) dengan ranking, nama, jumlah klik; pesan "Belum ada data klik" bila kosong.
 - Selesai bila: angka berasal dari tabel `klik_wa` dan hanya admin yang bisa memanggilnya.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Blok SQL `-- US-41` (`top_klik_wa`) dan kartu "5 Produk Paling Diminati" pada `/admin` selesai dibuat. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menjaga halaman `/admin` tetap tampil normal jika fungsi SQL belum dijalankan di Supabase.
 
 ## US-42 Banner promo di beranda
 
@@ -451,8 +451,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Landing menampilkan banner aktif (carousel sederhana atau 1 teratas) di bawah header; tidak render bila tidak ada. Semua aksi cek sesi + role admin.
 - Selesai bila: banner aktif tampil, nonaktif hilang.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Blok SQL `-- US-42` (`banner`), halaman kelola `/admin/banner` (CRUD, toggle aktif, upload gambar), dan komponen `BannerPromo.jsx` di beranda selesai dibuat. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memvalidasi skema tautan hanya `https://` atau path internal `/` serta menjaga beranda tetap aman bila tabel `banner` belum tersedia.
 
 ## US-43 Pengaturan Kulakno dari admin
 
@@ -462,8 +462,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - `/admin/pengaturan`: form nama, no WA, jam operasional, alamat; Server Action validasi (nama wajib; WA dinormalisasi ke `62...` dan divalidasi `^62\d{8,13}$`), cek sesi + role admin, `revalidatePath("/", "layout")`, catat log.
 - Selesai bila: perubahan tersimpan dan terlihat di halaman publik; nomor tak valid ditolak.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Blok SQL `-- US-43` (`pengaturan_toko`), helper `lib/pengaturan.js`, form admin `/admin/pengaturan`, serta pemakaian data pengaturan di `Header`, `Footer`, `/`, `/tentang`, `/produk/[id]`, dan `/umkm` selesai dibuat. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memperbaiki pengecekan `cek.error` di `app/admin/banner/actions.js` agar pesan error otorisasi tampil benar.
 
 ## US-44 Kelola akun, pendaftaran supplier & role
 
@@ -474,8 +474,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Catat log setiap aksi.
 - Selesai bila: semua kriteria lolos; uji menonaktifkan akun sendiri → ditolak.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Halaman `/admin/akun`, `KelolaAkunClient.jsx`, `app/admin/akun/actions.js`, dan `lib/log.js` (`catatLog`) dibuat untuk verifikasi supplier, izin upload, aktif/nonaktif akun, tambah admin, dan ubah role. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menerapkan guard agar admin tidak bisa menonaktifkan/menurunkan akunnya sendiri maupun admin aktif terakhir, serta sinkronisasi blokir Auth via `ban_duration`.
 
 ## US-45 Log aktivitas, kelola PO & pelunasan COD
 
