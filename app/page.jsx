@@ -1,5 +1,6 @@
 import KartuProduk from "@/components/KartuProduk";
-import { buatClientServer } from "@/lib/supabase/server";
+import { KOLOM_PRODUK_PUBLIK } from "@/lib/produk";
+import { buatClientPublik } from "@/lib/supabase/server";
 import { toko } from "@/lib/toko";
 
 export const dynamic = "force-dynamic";
@@ -9,12 +10,13 @@ export default async function HalamanKatalog() {
   let pesanError = null;
 
   try {
-    const supabase = buatClientServer();
+    const supabase = buatClientPublik();
     const { data, error } = await supabase
       .from("produk")
-      .select("id, nama, harga, foto_url, kategori, created_at")
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: true });
+      .select(KOLOM_PRODUK_PUBLIK)
+      .in("status_tayang", ["aktif", "kuota_tercapai"])
+      .order("urutan", { ascending: true })
+      .order("created_at", { ascending: false });
 
     if (error) {
       pesanError =
@@ -36,12 +38,15 @@ export default async function HalamanKatalog() {
           {toko.nama}
         </h1>
         <p className="mt-3 max-w-xl text-lg text-teks-lembut">{toko.tagline}</p>
-        <p className="mt-4 text-sm text-teks-lembut">{toko.jamBuka}</p>
+        <p className="mt-2 max-w-prose text-sm text-teks-lembut">
+          Beli bersama UMKM kuliner Malang: harga grosir aktif saat kuota mencapai 100% dengan skema DP + COD.
+        </p>
+        <p className="mt-3 text-sm text-teks-lembut">{toko.jamBuka}</p>
       </section>
 
-      <section aria-labelledby="judul-produk" className="flex flex-col gap-5">
+      <section id="katalog-kuota" aria-labelledby="judul-produk" className="flex flex-col gap-5">
         <h2 id="judul-produk" className="text-xl font-bold">
-          Produk kami
+          Katalog &amp; kuota bahan baku
         </h2>
         {pesanError ? (
           <p

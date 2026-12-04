@@ -1,80 +1,48 @@
-# Katalog UMKM + Order WhatsApp
+# Kulakno — Platform Group-Buying Bahan Baku & Kemasan UMKM
 
-Template workshop vibe coding Creative Hub App Talent (CHAT) 2026. Repo ini berisi tampilan aplikasi katalog UMKM; tugasmu merangkainya menjadi sistem utuh dengan bantuan AI: database, login admin, keamanan, dan pemesanan lewat WhatsApp.
+Aplikasi web *group-buying* bahan baku dan kemasan kuliner (Malang & sekitarnya) berbasis **Next.js 16 (App Router, JavaScript)**, **Tailwind CSS 4**, dan **Supabase** (`@supabase/supabase-js`, `@supabase/ssr`, PostgreSQL, Auth, Storage) untuk dideploy ke **Vercel**.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandixurniawan%2Fkatalog-umkm&project-name=katalog-umkm&repository-name=katalog-umkm)
+Pelaku usaha kuliner (**UMKM**) tetap memperoleh **harga grosir meskipun membeli dalam kuantitas kecil** ketika kuota pembelian kolektif barang mencapai **100%**. Pembayaran dilakukan dengan simulasi **DP** saat *checkout* untuk mengunci slot kuota, dan pelunasan sisa **COD** saat serah terima barang yang dikelola oleh **Admin Kulakno** tanpa membocorkan identitas **Supplier**.
 
-## Langkah awal
+## Fitur Utama & 3 Role
 
-1. **Salin repo ke akun GitHub-mu.** Klik tombol **Deploy with Vercel** di atas. Vercel akan membuat repo baru di akun GitHub-mu dan langsung men-deploy-nya. Setelah selesai, buka link Vercel-mu: katalog tampil dengan data contoh.
-2. **Buat proyek Supabase.** Masuk ke [supabase.com](https://supabase.com) dengan akun GitHub, lalu buat proyek baru. Simpan password database di tempat aman.
-3. **Siapkan database.** Di Supabase, buka **SQL Editor**, tempel seluruh isi `docs/schema.sql`, lalu klik **Run**. Tabel `produk` beserta data awal akan terbentuk.
-4. **Siapkan akun admin.** Ikuti panduan akun admin yang dibagikan mentor. Setelah itu matikan pendaftaran akun baru di **Authentication > Sign In / Providers**.
-5. **Isi environment variable di Vercel.** Buka proyekmu di Vercel > **Settings > Environment Variables**, lalu isi tiga variabel dari `.env.example`. Nilainya ada di Supabase > **Project Settings > API**. Setelah itu lakukan **Redeploy**.
-6. **Clone repo ke laptop.**
+1. **UMKM:** Menelusuri landing page katalog (`/`), memantau progres kuota 100% dan sisa slot, mengisi keranjang & *checkout* (DP + pembuatan/pengaitan akun), memantau PO dan rincian DP/COD di `/umkm` (yang juga menyediakan katalog & kuota bahan baku), serta konfirmasi via WhatsApp.
+2. **Supplier:** Mendaftar sebagai mitra pasokan (`/supplier/daftar`), menunggu verifikasi Admin, lalu mengelola barang pasokan, harga grosir, target kuota 100%, foto, varian, dan memantau PO terkait tanpa data pribadi UMKM di `/supplier`.
+3. **Admin:** Memantau seluruh barang, kuota, dan PO di `/admin`, menyetujui/menonaktifkan izin tayang & verifikasi supplier (tanpa menginput barang baru atas nama supplier), mengelola status PO & pelunasan COD, kategori, banner, ulasan, pengaturan toko, akun, log aktivitas, dan ekspor CSV.
 
+## Langkah Awal
+
+1. **Siapkan proyek Supabase** dan jalankan seluruh isi `docs/schema.sql` di **SQL Editor** Supabase.
+2. **Buat file `.env.local`** dari `.env.example`, lalu isi seluruh variabel server tanpa awalan `NEXT_PUBLIC_`.
+3. **Jalankan di lokal:**
    ```bash
-   git clone https://github.com/<akunmu>/<nama-repo>.git
-   cd <nama-repo>
    npm install
-   ```
-
-7. **Buat file `.env.local`.** Salin `.env.example` menjadi `.env.local`, lalu isi dengan nilai yang sama seperti di Vercel.
-8. **Jalankan di laptop.**
-
-   ```bash
    npm run dev
    ```
-
    Buka `http://localhost:3000`.
 
-## Alur kerja
-
-Kerjakan satu user story setiap kali, lalu simpan dan kirim perubahan:
-
-```bash
-git add .
-git commit -m "US-01: katalog dari database"
-git push
-```
-
-Setiap `git push`, Vercel otomatis men-deploy versi terbaru. Cek hasilnya di link Vercel-mu.
-
-Urutan yang disarankan: US-01, US-02, US-03, US-04, US-05, US-06, lalu fitur bonus. Daftar lengkap ada di `docs/user-stories.md`.
-
-## Isi repo
+## Isi Repo
 
 | File atau folder | Isi |
 | --- | --- |
-| `AGENTS.md` | Aturan untuk AI agent, dibaca sebelum setiap prompt |
-| `DESIGN.md` | Panduan warna, huruf, dan komponen |
-| `PROMPTS.md` | Jurnal prompt, wajib diisi |
-| `docs/` | Problem statement, PRD, user story, rancangan teknis, skema database, checklist |
-| `lib/toko.js` | Nama toko, nomor WhatsApp, alamat, jam buka |
-| `app/` | Halaman aplikasi |
-| `components/` | Komponen tampilan |
+| `AGENTS.md` | Aturan domain, keamanan, dan alur kerja agen AI untuk Kulakno |
+| `DESIGN.md` | Panduan sistem desain, antarmuka, dan arsitektur halaman Kulakno |
+| `PROMPTS.md` | Jurnal prompt US-01 sampai US-53 serta catatan perbaikan |
+| `docs/` | PRD, user stories, rancangan teknis, dan skema database (`docs/schema.sql`) |
+| `lib/` | Helper Supabase server-only, identitas toko, kalkulasi DP+COD, validasi, format |
+| `app/` | Halaman publik, autentikasi, dashboard UMKM/Supplier/Admin, dan API routes |
+| `components/` | Komponen antarmuka |
+| `proxy.js` | Proteksi rute `/admin`, `/supplier`, dan `/umkm` di Next.js 16 |
 
-## Menyesuaikan dengan usahamu
+## Aturan Keamanan Penting
 
-- Identitas toko: ubah `lib/toko.js`.
-- Warna: ubah bagian `@theme` di `app/globals.css` (lihat `DESIGN.md`).
-- Produk: ubah langsung di Supabase > **Table Editor > produk**.
-
-## Aturan penting
-
-- Jangan menyimpan kunci atau password di kode, dan jangan push file `.env.local`.
-- Jangan memberi awalan `NEXT_PUBLIC_` pada environment variable.
-- Isi `PROMPTS.md` setiap menyelesaikan fitur.
-
-## Sebelum mengumpulkan
-
-1. Jalankan semua poin di `docs/checklist-keamanan.md` dan `docs/checklist-pengujian.md` pada link Vercel.
-2. Lengkapi bagian di bawah ini.
-3. Push perubahan terakhir sebelum batas waktu.
+- Semua akses Supabase, kunci API, dan validasi role/kepemilikan hanya berjalan di sisi server.
+- Tidak ada environment variable berawalan `NEXT_PUBLIC_`.
+- Identitas asli supplier tidak pernah ditampilkan di halaman publik maupun dashboard UMKM.
 
 ## Tentang aplikasi ini
 
-- **Nama usaha:**
-- **Pembuat:**
-- **Link aplikasi:**
-- **Fitur bonus yang dikerjakan:**
+- **Nama usaha:** Kulakno — Group-Buying Bahan Baku & Kemasan UMKM Malang
+- **Pembuat:** Tim Kulakno
+- **Link aplikasi:** (isi URL deploy Vercel)
+- **Fitur yang dikerjakan:** US-01 sampai US-53 (katalog group-buying kuota 100%, keranjang & checkout DP + COD, 3 role UMKM/Supplier/Admin, AI deskripsi & tanya jawab, moderasi, laporan CSV, dan keamanan berlapis)

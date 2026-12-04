@@ -16,46 +16,46 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Terapkan token warna/huruf `DESIGN.md` ke `@theme` di `app/globals.css`.
 - Catat perubahan di `PROMPTS.md` bagian "Debugging dan perbaikan error".
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `docs/schema.sql` disinkronkan dengan skema Kulakno (3 role, `produk`, `po_pesanan`, `log_aktivitas`, trigger & fungsi DP+COD, 6 data awal), `README.md` dan `.env.example` diperbarui sesuai domain Kulakno, `lib/supabase/admin.js` (`import "server-only"`) dan `lib/supabase/server.js` (`@supabase/ssr` + `requireRole`) dibuat, serta ESLint (`npm run lint`) dan `SQL-BELUM-DIJALANKAN.md` disiapkan.
+**Perbaikan:** Menambahkan paket `server-only`, `eslint`, dan `eslint-config-next` serta script `"lint"` di `package.json` agar pemeriksaan `npm run lint` berjalan di Next.js 16 tanpa error.
 
 **Catatan SQL (jalankan manual di Supabase SQL Editor, aman diulang):** setiap US di bawah yang butuh tabel/kolom/policy baru menambahkan blok SQL idempoten (`create ... if not exists`, `drop policy if exists`) ke akhir `docs/schema.sql` dengan komentar `-- US-xx`, lalu agent menyebutkan blok mana yang harus dijalankan. Jangan hapus skema yang sudah ada.
 
 ## US-01 Katalog dari database
 
 **Prompt:** **\[SENDIRI\]** Kerjakan US-01 di `app/page.jsx` (server component, Supabase via `lib/supabase`). Tampilkan produk dari tabel `produk` (bukan `data-contoh.js`) via `KartuProduk`: foto, kategori, nama, satuan, harga grosir/normal (Rupiah), progres kuota 100%, sisa slot, tanpa identitas supplier. Sediakan tombol pojok Login & Cek Kuota. Tampilkan error jika gagal atau `"Belum ada produk"` jika kosong. Hapus `CatatanBelumAktif`.
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `app/page.jsx` mengambil kolom publik produk (`KOLOM_PRODUK_PUBLIK` di `lib/produk.js`, tanpa `supplier_id`) memakai `buatClientPublik()` di server, `KartuProduk` menampilkan satuan, harga grosir/normal, progres kuota 100%, dan sisa slot, serta `Header` menyediakan tombol pojok **Cek Kuota** dan **Login**. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memperbarui query katalog agar hanya memfilter status `aktif` & `kuota_tercapai` dan menambahkan fallback aman pada `hitungRingkasanKuota` bila kolom lama belum terisi.
 
 ## US-02 Detail produk
 
 **Prompt:** **\[SENDIRI\]** Kerjakan US-02 di `app/produk/[id]/page.jsx` (Next.js 16 `await params`, server component). Ambil 1 produk via `lib/supabase`; tampilkan foto, kategori, nama, satuan, harga grosir/normal, target & progres kuota 100%, sisa slot, deskripsi, tanpa identitas supplier. Panggil `notFound()` jika tidak ada. Hapus `CatatanBelumAktif` (pertahankan tombol WA).
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `app/produk/[id]/page.jsx` mengambil 1 produk tayang (`aktif` atau `kuota_tercapai`) memakai `KOLOM_PRODUK_PUBLIK` dan `await params`, menampilkan satuan, harga grosir/normal, progress bar kuota 100%, sisa slot, serta deskripsi tanpa identitas supplier, dan memanggil `notFound()` jika tidak ditemukan. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menambahkan filter `status_tayang in ('aktif', 'kuota_tercapai')` agar produk yang belum disetujui atau nonaktif tidak bisa diakses publik.
 
 ## US-03 Pesan via WhatsApp
 
 **Prompt:** **\[SENDIRI\]** Kerjakan US-03 di `components/TombolWhatsApp.jsx` & detail produk. Buka `https://wa.me/` ke nomor `lib/toko.js` (atau pengaturan aktif) di tab baru (`encodeURIComponent`), isi otomatis nama produk, jumlah, dan info harga/kuota grup. Kompatibel HP & laptop. Hapus `CatatanBelumAktif` terkait US-03.
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `components/TombolWhatsApp.jsx` diubah menjadi tautan `https://wa.me/<nomor>?text=<pesan>` yang dibuka di tab baru (`target="_blank"`, `rel="noopener noreferrer"`), memformat pesan otomatis berisi nama produk, jumlah, varian opsional, harga grosir, dan progres kuota grup menggunakan `encodeURIComponent`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menambahkan dukungan parameter `jumlah`, `varian`, `nomorWa`, dan `namaToko` agar komponen bisa langsung dipakai ulang oleh pemilih kuantitas dan pengaturan toko dinamis.
 
 ## US-04 Login multi-role
 
 **Prompt:** **\[SENDIRI\]** Kerjakan US-04 memakai `@supabase/ssr` & cookie di server, form login, dan tombol `"Keluar"`. Verifikasi role (`umkm`, `supplier`, `admin`), arahkan ke dashboard sesuai role (`/umkm`, `/supplier`, `/admin`), tampilkan error jelas saat gagal, akhiri sesi saat keluar. Hapus `CatatanBelumAktif`.
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `app/actions/auth.js` menangani `loginPengguna` (cek `profil_pengguna` & status aktif/blokir supplier lalu redirect sesuai role ke `/umkm`, `/supplier`, `/admin`) dan `keluarPengguna`, terhubung ke `app/login/page.jsx`, `app/admin/login/page.jsx`, `NavAdmin.jsx`, dan `NavDashboard.jsx`, serta halaman awal `/umkm` dan `/supplier`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memisahkan logika autentikasi ke `app/actions/auth.js` agar dipakai bersama oleh login terpadu `/login` maupun `/admin/login` serta memblokir login akun nonaktif atau supplier diblokir.
 
 ## US-05 Ganti password
 
 **Prompt:** **\[SENDIRI\]** Kerjakan US-05 lewat Server Action di server untuk user login. Validasi password baru minimal 8 karakter dan sama dengan konfirmasi, update via Supabase Auth, tampilkan pesan sukses/error jelas. Hapus `CatatanBelumAktif`.
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `gantiPasswordPengguna` di `app/actions/auth.js` (dan `gantiPasswordAdmin` di `app/admin/actions.js`) memeriksa sesi di server, memvalidasi panjang password minimal 8 karakter dan kesamaan konfirmasi, memperbarui password via `supabase.auth.updateUser`, serta tersambung ke `/admin/password` dan `/akun/password` tanpa `CatatanBelumAktif`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menambahkan halaman `/akun/password` agar pengguna UMKM dan Supplier juga dapat mengganti password dengan validasi server yang sama.
 
 ## US-06 Proteksi halaman dan mutasi berdasarkan role
 
 **Prompt:** **\[SENDIRI\]** Kerjakan US-06 di `proxy.js` (root Next.js 16) dan seluruh Server Action/mutasi. Lindungi `/admin`, `/supplier`, dan `/umkm` sesuai sesi & role; tolak mutasi tanpa sesi/role/kepemilikan valid di server dan cegah kebocoran identitas supplier ke publik/UMKM. Hapus `CatatanBelumAktif` di `/admin`.
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `proxy.js` diperbarui untuk melindungi `/admin`, `/supplier`, `/umkm`, dan `/akun` berdasarkan sesi Supabase Auth dan role di `profil_pengguna` (mengecualikan `/admin/login` dan `/supplier/daftar`). Helper `requireRole` dan `requireActionRole` ditambahkan di `lib/supabase/server.js`, serta `CatatanBelumAktif` pada `/admin` sudah dihapus. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menambahkan pengecekan status `aktif` akun di `proxy.js` dan `requireActionRole` agar akun yang dinonaktifkan otomatis diarahkan kembali ke halaman login.
 
 ## US-07 List Produk dan Kuota di Dashboard
 
@@ -68,8 +68,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Selesai bila: daftar murni dari DB, Supplier hanya melihat miliknya, Admin melihat semua tanpa form input baru.
 - Uji: login supplier A lalu supplier B, pastikan daftar berbeda; akses sebagai UMKM ke `/supplier` harus ditolak.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `components/TabelKelolaProduk.jsx` dibuat untuk menampilkan foto, nama, kategori, satuan, harga grosir/normal, progres kuota 100%, sisa slot, status tayang, dan jumlah PO terkait; `app/supplier/page.jsx` menampilkan barang milik supplier login saja, sementara `app/admin/page.jsx` menampilkan seluruh barang dan jumlah PO tanpa form/tombol tambah barang baru. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memindahkan daftar kolom query ke konstanta eksplisit `KOLOM_PRODUK_PUBLIK` dan `KOLOM_PRODUK_KELOLA` di `lib/produk.js` agar `supplier_id` tidak pernah terkirim ke katalog publik atau UMKM.
 
 ## US-08 Tambah barang group-buying
 
@@ -82,8 +82,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Selesai bila: data tersimpan, kembali ke daftar, aksi tanpa login/role/izin ditolak.
 - Uji: panggil action sebagai UMKM, admin, dan supplier `menunggu` → semua ditolak.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Halaman `/supplier/produk/baru` dan Server Action `tambahProduk` di `app/supplier/actions.js` dibuat khusus untuk supplier terverifikasi berizin upload, memaksa `supplier_id` dari server, `kuota_terkumpul = 0`, dan `status_tayang = menunggu_izin`, serta menambahkan blok trigger `-- US-08` di `docs/schema.sql`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Mengarahkan rute lama `/admin/produk/baru` dan `/admin/produk/[id]/ubah` kembali ke `/admin` agar Admin tidak pernah menginput barang baru atas nama supplier.
 
 ## US-09 Ubah data barang dan kuota
 

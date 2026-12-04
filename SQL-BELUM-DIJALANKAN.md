@@ -1,0 +1,13 @@
+# SQL Belum Dijalankan di Supabase
+
+Jalankan blok SQL berikut secara berurutan di **Supabase > SQL Editor > New query** (semuanya idempoten / aman dijalankan ulang).
+
+---
+
+## Persiapan Repo — Skema Dasar Kulakno (`docs/schema.sql` baris 1–532)
+- Membentuk tabel `profil_pengguna`, `profil_umkm`, `profil_supplier`, `produk` (kolom group-buying: `harga_grosir`, `satuan`, `target_kuota`, `kuota_terkumpul`, `dp_persen`, `status_tayang`, `urutan`), `po_pesanan`, `log_aktivitas`, sequence `po_kode_seq`, fungsi `cek_role_pengguna`, trigger `trg_produk_batasi_supplier`, fungsi `buat_po_dp_internal`, `proses_simulasi_dp_po`, `proses_checkout_dp`, `lunasi_cod`, seluruh RLS policy, serta 6 data awal bahan baku & kemasan Kulakno.
+- **Sumber:** seluruh bagian awal `docs/schema.sql` (sebelum komentar `-- US-xx` tambahan).
+
+## US-08 — Trigger pembatas supplier (`-- US-08`)
+- Memperketat fungsi trigger `public.produk_batasi_supplier()` dan `trg_produk_batasi_supplier` agar `INSERT` dari role `supplier` menolak perubahan `status_tayang` ke `aktif`/`kuota_tercapai` maupun pengisian `kuota_terkumpul` selain `0`, sambil memaksa status awal `menunggu_izin`.
+- **Sumber:** blok `-- US-08` di akhir `docs/schema.sql`.

@@ -1,31 +1,165 @@
+"use client";
+
+import { useActionState } from "react";
 import Input from "@/components/Input";
 import Tombol from "@/components/Tombol";
 
-// Dipakai untuk tambah produk (US-08) dan ubah produk (US-09). Keduanya bonus di jalur offline.
-// Nama field sama dengan kolom tabel "produk".
-export default function FormProduk({ produk = {}, labelTombol }) {
+export default function FormProduk({
+  produk = {},
+  action,
+  labelTombol = "Simpan barang",
+  batalHref = "/supplier",
+  mode = "tambah",
+  kunciHargaDanTarget = false,
+}) {
+  const stateAwal = {
+    error: null,
+    errors: {},
+    values: {
+      nama: produk.nama ?? "",
+      kategori: produk.kategori ?? "",
+      satuan: produk.satuan ?? "",
+      harga: produk.harga ?? "",
+      harga_grosir: produk.harga_grosir ?? "",
+      target_kuota: produk.target_kuota ?? "",
+      dp_persen: produk.dp_persen ?? 30,
+      foto_url: produk.foto_url ?? "",
+      deskripsi: produk.deskripsi ?? "",
+    },
+  };
+
+  const [state, formAction, sedangMemproses] = useActionState(action, stateAwal);
+  const values = state?.values ?? stateAwal.values;
+  const errors = state?.errors ?? {};
+
   return (
-    <form className="flex max-w-xl flex-col gap-4">
-      <Input label="Nama produk" name="nama" defaultValue={produk.nama} required />
-      <Input
-        label="Harga (Rp)"
-        name="harga"
-        type="number"
-        min="0"
-        defaultValue={produk.harga}
-        required
-      />
-      <Input label="Kategori" name="kategori" defaultValue={produk.kategori} />
-      <Input
-        label="Link foto"
-        name="foto_url"
-        placeholder="https://... atau /produk/nama-file.svg"
-        defaultValue={produk.foto_url}
-      />
-      <Input label="Deskripsi" name="deskripsi" textarea defaultValue={produk.deskripsi} />
-      <div className="flex gap-3">
-        <Tombol type="submit">{labelTombol}</Tombol>
-        <Tombol href="/admin" varian="garis">
+    <form action={formAction} className="flex max-w-xl flex-col gap-4">
+      {state?.error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-bahaya bg-permukaan px-4 py-3 text-sm text-bahaya"
+        >
+          {state.error}
+        </p>
+      )}
+
+      <div>
+        <Input
+          label="Nama barang"
+          name="nama"
+          defaultValue={values.nama}
+          maxLength={120}
+          required
+        />
+        {errors.nama && <p className="mt-1 text-xs text-bahaya">{errors.nama}</p>}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Input
+            label="Kategori"
+            name="kategori"
+            placeholder="Bahan Pokok, Kemasan, Kopi & Minuman"
+            defaultValue={values.kategori}
+            required
+          />
+          {errors.kategori && <p className="mt-1 text-xs text-bahaya">{errors.kategori}</p>}
+        </div>
+        <div>
+          <Input
+            label="Satuan"
+            name="satuan"
+            placeholder="karung, pack besar, kg, jerigen"
+            defaultValue={values.satuan}
+            required
+          />
+          {errors.satuan && <p className="mt-1 text-xs text-bahaya">{errors.satuan}</p>}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Input
+            label="Harga normal (Rp)"
+            name="harga"
+            type="number"
+            min="1"
+            defaultValue={values.harga}
+            readOnly={kunciHargaDanTarget}
+            required
+          />
+          {errors.harga && <p className="mt-1 text-xs text-bahaya">{errors.harga}</p>}
+        </div>
+        <div>
+          <Input
+            label="Harga grosir kuota 100% (Rp)"
+            name="harga_grosir"
+            type="number"
+            min="1"
+            defaultValue={values.harga_grosir}
+            readOnly={kunciHargaDanTarget}
+            required
+          />
+          {errors.harga_grosir && (
+            <p className="mt-1 text-xs text-bahaya">{errors.harga_grosir}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Input
+            label="Target kuota 100% (slot)"
+            name="target_kuota"
+            type="number"
+            min="1"
+            defaultValue={values.target_kuota}
+            readOnly={kunciHargaDanTarget}
+            required
+          />
+          {errors.target_kuota && (
+            <p className="mt-1 text-xs text-bahaya">{errors.target_kuota}</p>
+          )}
+        </div>
+        <div>
+          <Input
+            label="Persentase DP (%)"
+            name="dp_persen"
+            type="number"
+            min="0"
+            max="100"
+            defaultValue={values.dp_persen}
+            readOnly={mode === "ubah"}
+          />
+          {errors.dp_persen && <p className="mt-1 text-xs text-bahaya">{errors.dp_persen}</p>}
+        </div>
+      </div>
+
+      <div>
+        <Input
+          label="Link foto barang"
+          name="foto_url"
+          placeholder="https://... atau /produk/kopi.svg"
+          defaultValue={values.foto_url}
+        />
+        {errors.foto_url && <p className="mt-1 text-xs text-bahaya">{errors.foto_url}</p>}
+      </div>
+
+      <div>
+        <Input
+          label="Deskripsi spesifikasi"
+          name="deskripsi"
+          textarea
+          defaultValue={values.deskripsi}
+        />
+        {errors.deskripsi && <p className="mt-1 text-xs text-bahaya">{errors.deskripsi}</p>}
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <Tombol type="submit" disabled={sedangMemproses}>
+          {sedangMemproses ? "Menyimpan..." : labelTombol}
+        </Tombol>
+        <Tombol href={batalHref} varian="garis">
           Batal
         </Tombol>
       </div>
