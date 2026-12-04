@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { buatClientAuth } from "@/lib/supabase/server";
+import { buatClientAuth, pastikanAdminLogin } from "@/lib/supabase/server";
 
 export async function loginAdmin(stateSebelumnya, formData) {
   const email = String(formData.get("email") ?? "").trim();
@@ -67,13 +67,9 @@ export async function gantiPasswordAdmin(stateSebelumnya, formData) {
   const konfirmasiPassword = String(formData.get("konfirmasi_password") ?? "");
 
   try {
-    const supabase = await buatClientAuth();
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
+    const { supabase, user } = await pastikanAdminLogin();
 
-    if (userError || !user) {
+    if (!user) {
       return {
         error: "Anda harus login sebagai admin untuk mengganti password.",
         sukses: null,

@@ -3,9 +3,11 @@ import NavAdmin from "@/components/NavAdmin";
 import FormProduk from "@/components/FormProduk";
 import CatatanBelumAktif from "@/components/CatatanBelumAktif";
 import { cariProdukContoh } from "@/lib/data-contoh";
+import { wajibLoginAdmin } from "@/lib/supabase/server";
 
 // US-09 (bonus di jalur offline): ubah produk.
 export default async function HalamanUbahProduk({ params }) {
+  await wajibLoginAdmin();
   const { id } = await params;
   const produk = cariProdukContoh(id);
 
