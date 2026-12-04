@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { buatDeskripsiAI } from "@/app/supplier/actions";
 import Input from "@/components/Input";
 import Tombol from "@/components/Tombol";
 
@@ -31,6 +32,18 @@ export default function FormProduk({
   const [state, formAction, sedangMemproses] = useActionState(action, stateAwal);
   const values = state?.values ?? stateAwal.values;
   const errors = state?.errors ?? {};
+
+  const [deskripsi, setDeskripsi] = useState(values.deskripsi ?? "");
+  const [aiState, aiFormAction, sedangBuatAi] = useActionState(
+    async (prev, formData) => {
+      const hasil = await buatDeskripsiAI(prev, formData);
+      if (hasil?.deskripsi) {
+        setDeskripsi(hasil.deskripsi);
+      }
+      return hasil;
+    },
+    { error: null, deskripsi: null }
+  );
 
   return (
     <form action={formAction} className="flex max-w-xl flex-col gap-4">
@@ -145,18 +158,36 @@ export default function FormProduk({
         {errors.foto_url && <p className="mt-1 text-xs text-bahaya">{errors.foto_url}</p>}
       </div>
 
-      <div>
-        <Input
-          label="Deskripsi spesifikasi"
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold">Deskripsi spesifikasi</span>
+          <button
+            type="submit"
+            formAction={aiFormAction}
+            formNoValidate
+            disabled={sedangBuatAi || sedangMemproses}
+            className="inline-flex items-center justify-center rounded-lg border border-utama bg-permukaan px-3 py-1.5 text-xs font-semibold text-utama transition-colors hover:bg-utama hover:text-white disabled:opacity-60"
+          >
+            {sedangBuatAi ? "Membuat deskripsi..." : "Buat deskripsi dengan AI"}
+          </button>
+        </div>
+        <textarea
           name="deskripsi"
-          textarea
-          defaultValue={values.deskripsi}
+          rows={4}
+          value={deskripsi}
+          onChange={(e) => setDeskripsi(e.target.value)}
+          className="w-full rounded-lg border border-garis bg-latar px-3 py-2.5 text-base text-teks placeholder:text-teks-lembut focus:border-utama focus:outline-none"
         />
-        {errors.deskripsi && <p className="mt-1 text-xs text-bahaya">{errors.deskripsi}</p>}
+        {aiState?.error && (
+          <p role="alert" className="text-xs text-bahaya">
+            {aiState.error}
+          </p>
+        )}
+        {errors.deskripsi && <p className="text-xs text-bahaya">{errors.deskripsi}</p>}
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Tombol type="submit" disabled={sedangMemproses}>
+        <Tombol type="submit" disabled={sedangMemproses || sedangBuatAi}>
           {sedangMemproses ? "Menyimpan..." : labelTombol}
         </Tombol>
         <Tombol href={batalHref} varian="garis">

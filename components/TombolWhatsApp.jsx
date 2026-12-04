@@ -1,4 +1,5 @@
 import { formatRupiah } from "@/lib/format";
+import { hitungPembayaranDpCod } from "@/lib/kalkulasi";
 import { hitungRingkasanKuota } from "@/lib/produk";
 import { toko } from "@/lib/toko";
 
@@ -8,19 +9,37 @@ export default function TombolWhatsApp({
   varian = null,
   nomorWa = toko.nomorWhatsApp,
   namaToko = toko.nama,
+  disabled = false,
 }) {
   const { target, terkumpul, sisaSlot, persen, hargaGrosir, satuan } = hitungRingkasanKuota(produk);
   const hargaAktif = varian?.harga_grosir ?? hargaGrosir;
-  const qty = Math.max(1, Number(jumlah) || 1);
+  const { qty, total, nominalDp, sisaCod } = hitungPembayaranDpCod({
+    hargaSatuan: hargaAktif,
+    jumlah,
+    dpPersen: produk?.dp_persen ?? 30,
+  });
+
   const nomor = String(nomorWa || toko.nomorWhatsApp).replace(/\D/g, "");
-  const labelVarian = varian?.nama_varian ? ` (Varian: ${varian.nama_varian})` : "";
+  const namaVarian = typeof varian === "string" ? varian : varian?.nama_varian;
+  const labelVarian = namaVarian ? ` (Varian: ${namaVarian})` : "";
   const infoKuota =
     sisaSlot > 0
       ? `progres kuota grup ${persen}% (${terkumpul}/${target} ${satuan}), sisa ${sisaSlot} slot`
       : `kuota grup 100% tercapai (${terkumpul}/${target} ${satuan})`;
 
-  const pesan = `Halo ${namaToko}, saya ingin memesan ${produk.nama}${labelVarian} sebanyak ${qty} ${satuan} dengan harga grosir ${formatRupiah(hargaAktif)}/${satuan} (${infoKuota}).`;
+  const pesan = `Halo ${namaToko}, saya ingin memesan ${produk.nama}${labelVarian} sebanyak ${qty} ${satuan} @ ${formatRupiah(hargaAktif)}/${satuan}. Total ${formatRupiah(total)}, DP ${formatRupiah(nominalDp)}, sisa COD ${formatRupiah(sisaCod)} (${infoKuota}).`;
   const urlWhatsApp = `https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`;
+
+  if (disabled) {
+    return (
+      <span
+        aria-disabled="true"
+        className="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg border border-garis bg-permukaan px-5 py-3 font-semibold text-teks-lembut sm:w-auto"
+      >
+        Kuota tidak tersedia
+      </span>
+    );
+  }
 
   return (
     <a

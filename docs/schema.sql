@@ -569,3 +569,13 @@ drop trigger if exists trg_produk_batasi_supplier on public.produk;
 create trigger trg_produk_batasi_supplier
   before insert or update on public.produk
   for each row execute function public.produk_batasi_supplier();
+
+
+-- US-12: Kolom varian kemasan opsional pada produk (daftar dipisah koma)
+alter table public.produk add column if not exists varian_kemasan text;
+
+
+-- US-15: Kolom generated progres_kuota untuk pengurutan kuota terdekat 100% di query Supabase
+alter table public.produk
+  add column if not exists progres_kuota numeric
+  generated always as (round(kuota_terkumpul * 100.0 / target_kuota, 2)) stored;

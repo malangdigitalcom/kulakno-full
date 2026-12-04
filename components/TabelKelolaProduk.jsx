@@ -1,4 +1,5 @@
 import Link from "next/link";
+import TombolHapus from "@/components/TombolHapus";
 import { formatRupiah } from "@/lib/format";
 import { hitungRingkasanKuota } from "@/lib/produk";
 
@@ -114,13 +115,14 @@ export default function TabelKelolaProduk({
                 )}
                 {mode === "supplier" && (
                   <td className="px-4 py-3">
-                    <div className="flex justify-end gap-2">
+                    <div className="flex flex-wrap items-start justify-end gap-2">
                       <Link
                         href={`/supplier/produk/${produk.id}/ubah`}
                         className="inline-flex items-center justify-center rounded-lg border border-garis bg-latar px-3 py-1.5 text-xs font-semibold text-teks hover:border-utama hover:text-utama"
                       >
                         Ubah
                       </Link>
+                      <TombolHapus produk={produk} />
                     </div>
                   </td>
                 )}

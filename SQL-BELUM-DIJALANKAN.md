@@ -11,3 +11,11 @@ Jalankan blok SQL berikut secara berurutan di **Supabase > SQL Editor > New quer
 ## US-08 — Trigger pembatas supplier (`-- US-08`)
 - Memperketat fungsi trigger `public.produk_batasi_supplier()` dan `trg_produk_batasi_supplier` agar `INSERT` dari role `supplier` menolak perubahan `status_tayang` ke `aktif`/`kuota_tercapai` maupun pengisian `kuota_terkumpul` selain `0`, sambil memaksa status awal `menunggu_izin`.
 - **Sumber:** blok `-- US-08` di akhir `docs/schema.sql`.
+
+## US-12 — Kolom varian kemasan opsional (`-- US-12`)
+- Menambahkan kolom `varian_kemasan text` pada tabel `public.produk`.
+- **Sumber:** blok `-- US-12` di akhir `docs/schema.sql`.
+
+## US-15 — Kolom generated `progres_kuota` (`-- US-15`)
+- Menambahkan kolom generated `progres_kuota` (`round(kuota_terkumpul * 100.0 / target_kuota, 2)`) pada tabel `public.produk`.
+- **Sumber:** blok `-- US-15` di akhir `docs/schema.sql`.

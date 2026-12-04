@@ -95,8 +95,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Selesai bila: form terisi data lama, perubahan tersimpan, dan supplier lain/UMKM tidak bisa mengubah barang ini.
 - Uji: ubah `id` di URL ke barang supplier lain → `notFound()`/ditolak.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Halaman `/supplier/produk/[id]/ubah` dan Server Action `ubahProduk` ditambahkan di `app/supplier/actions.js` untuk memeriksa sesi, role supplier, kepemilikan `supplier_id`, serta mengunci harga dan target saat status `kuota_tercapai` atau menolak target di bawah `kuota_terkumpul`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menambahkan `kunciHargaDanTarget` pada `FormProduk` dan validasi ulang nilai pada sisi server agar manipulasi form dari klien tidak bisa mengubah `kuota_terkumpul`, `status_tayang`, atau `dp_persen`.
 
 ## US-10 Hapus barang
 
@@ -107,8 +107,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Selesai bila: konfirmasi muncul, produk hilang dari DB, aksi dilindungi server.
 - Uji: batalkan konfirmasi (tidak terhapus); hapus barang bukan milik sendiri via request manual → ditolak.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Komponen `TombolHapus.jsx` dibuat dengan konfirmasi dua langkah dan dihubungkan ke Server Action `hapusProduk` di `app/supplier/actions.js` yang memvalidasi sesi, role, serta kepemilikan `supplier_id` sebelum menghapus dari tabel `produk`. Error FK `23503` ditangani dengan pesan `"Barang sudah punya PO, nonaktifkan saja"`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memastikan konfirmasi hapus tampil inline per baris pada `TabelKelolaProduk` dan melakukan `revalidatePath` pada daftar supplier, admin, katalog, dan detail produk.
 
 ## US-11 Filter kategori atau pencarian
 
@@ -118,8 +118,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Tampilkan jumlah hasil, tombol "Reset filter", dan pesan "Tidak ada barang yang cocok" bila kosong.
 - Selesai bila: filter dan pencarian bisa digabung dan hasilnya benar; state tersimpan di URL.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Komponen `FilterKatalog.jsx` (`<form method="GET">`) dan helper `ambilKatalogPublik` di `lib/katalog.js` ditambahkan untuk pencarian `q` (dengan escape `%`, `_`, `,`) dan filter `kategori` pada produk tayang (`aktif` dan `kuota_tercapai`), terpasang di `/` (`app/page.jsx`) dan `/umkm` (`app/umkm/page.jsx`) beserta jumlah hasil dan tombol **Reset filter**. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Memisahkan query katalog publik ke `lib/katalog.js` agar beranda dan dashboard UMKM memakai logika filter yang seragam tanpa duplikasi.
 
 ## US-12 Pilih kuantitas atau varian kemasan
 
@@ -130,8 +130,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Teruskan pilihan ke `TombolWhatsApp` (US-03) sehingga pesan memuat: nama produk, kuantitas, varian, harga grosir, total, DP, COD, status kuota.
 - Selesai bila: pilihan tampil, kalkulasi benar, dan ikut tertulis di pesan WA.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `lib/kalkulasi.js` (`hitungPembayaranDpCod`) dan `components/PemesananProduk.jsx` dibuat untuk pemilih kuantitas (1 s.d. sisa slot), selector opsional `varian_kemasan`, panel hitung Total/DP/COD, serta meneruskan pilihan ke `TombolWhatsApp` pada `app/produk/[id]/page.jsx`; blok SQL `-- US-12` ditambahkan ke `docs/schema.sql`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menjaga agar pemilih varian kemasan otomatis disembunyikan jika kolom `varian_kemasan` kosong dan tombol WhatsApp nonaktif saat sisa slot habis.
 
 ## US-13 PWA
 
@@ -141,8 +141,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Jangan menambah service worker yang meng-cache halaman `/umkm`, `/supplier`, `/admin` atau respons ber-cookie (risiko data lintas pengguna).
 - Selesai bila: tab Application → Manifest di Chrome DevTools tanpa error dan opsi "Install app" muncul di HP/laptop pada URL Vercel.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `app/manifest.js` dibuat dengan metadata aplikasi Kulakno, warna tema `#1f6b4f`, serta ikon `icon-192.png`, `icon-512.png`, dan `icon-maskable-512.png`; ikon maskable dan `apple-touch-icon.png` (180x180) disiapkan di `public/icons/` dan ditautkan melalui `metadata` serta `viewport` di `app/layout.jsx` tanpa service worker caching. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Membuat `apple-touch-icon.png` berukuran tepat 180x180 piksel agar memenuhi standar perangkat iOS selain ikon PWA Android/desktop.
 
 ## US-14 Deskripsi barang dibuat AI
 
@@ -153,8 +153,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - UI: tombol "Buat deskripsi dengan AI" memakai `useActionState`; hasil mengisi textarea deskripsi (masih bisa diedit) sebelum disimpan; tampilkan loading dan pesan error/timeout.
 - Selesai bila: kunci hanya di env server, hasil terisi ke form, tanpa identitas supplier.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `lib/gemini.js` (`import "server-only"`) dibuat untuk memanggil Gemini `generateContent` via `GEMINI_API_KEY` dan `GEMINI_MODEL` dengan timeout 15 detik serta sanitasi URL/kontak/nama usaha supplier; Server Action `buatDeskripsiAI` di `app/supplier/actions.js` memvalidasi sesi/role, membatasi rate limit per user, dan terhubung ke tombol **"Buat deskripsi dengan AI"** di `components/FormProduk.jsx` via `useActionState`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menggunakan `formAction` + `formNoValidate` dalam form `FormProduk` sehingga tombol AI tidak memicu nested form dan hasil langsung mengisi textarea deskripsi sebelum disimpan.
 
 ## US-15 Urutkan produk
 
@@ -164,8 +164,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Terapkan lewat `.order()` pada query Supabase (bukan sort di JS); gabungkan dengan `q`/`kategori` dari US-11 dan simpan di URL.
 - Selesai bila: setiap opsi mengubah urutan hasil dari DB dan bertahan saat reload.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** Blok SQL `-- US-15` ditambahkan ke `docs/schema.sql` untuk kolom generated `progres_kuota`; `lib/katalog.js` mem-whitelist parameter `urut` (`rekomendasi`, `termurah`, `termahal`, `terbaru`, `kuota`) dan menerapkannya lewat `.order()` Supabase; `FilterKatalog.jsx`, `app/page.jsx`, dan `app/umkm/page.jsx` menyimpan opsi urutan di URL. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Menambahkan tie-breaker `.order("created_at", { ascending: false })` pada urutan `termurah`, `termahal`, `kuota`, dan default agar urutan tetap deterministik.
 
 ## US-16 Paginasi atau muat lebih banyak
 
@@ -174,8 +174,8 @@ Aturan global setiap prompt: ikuti `AGENTS.md`, `PRD.md`, dan `user-stories.md`;
 - Komponen `Paginasi.jsx`: Sebelumnya/Berikutnya + nomor halaman (dengan ellipsis), mempertahankan `q`, `kategori`, `urut` di link. Jika `halaman > totalHalaman`, arahkan ke halaman terakhir atau tampilkan state kosong.
 - Selesai bila: jumlah per halaman dibatasi di DB, navigasi benar, jumlah halaman akurat saat difilter.
 
-**Hasil:**
-**Perbaikan:**
+**Hasil:** `lib/katalog.js` menerapkan paginasi `.range(from, to)` dan `select(..., { count: "exact" })` (12 produk per halaman), komponen `components/Paginasi.jsx` dibuat dengan tombol Sebelumnya/Berikutnya, nomor halaman + ellipsis, serta mempertahankan `q`, `kategori`, dan `urut` di URL pada `/` dan `/umkm`. `npm run lint` dan `npm run build` lolos.
+**Perbaikan:** Mengarahkan otomatis halaman yang melebihi `totalHalaman` ke halaman terakhir yang valid saat ada data produk agar tidak menampilkan halaman kosong yang membingungkan.
 
 ## US-17 Produk terkait di halaman detail
 
@@ -588,12 +588,12 @@ Temuan awal dari tinjauan `docs/schema.sql` (isi kolom **Status** saat sudah dip
 
 | # | Temuan | Dampak | Diperbaiki di | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Policy `supplier_kelola_produk_sendiri` (`for all`) memungkinkan supplier mengubah `status_tayang`, `kuota_terkumpul`, `dp_persen` | Supplier bisa menayangkan sendiri/memanipulasi kuota | US-08 (trigger) | |
-| 2 | Policy `umkm_buat_po_sendiri` mengizinkan `insert` langsung ke `po_pesanan` | UMKM bisa membuat PO dengan DP/harga sendiri | US-53 | |
-| 3 | Policy `admin_kelola_semua_produk` termasuk `insert` | Admin bisa menambah barang atas nama supplier (melanggar PRD) | US-52 | |
-| 4 | `proses_simulasi_dp_po` memakai `auth.uid()`, padahal checkout terjadi sebelum login | DP tidak bisa diproses saat checkout pertama | US-21 (`proses_checkout_dp`) | |
-| 5 | Saat kuota 100%, hanya PO terakhir yang jadi `kuota_100`; PO lain tetap `menunggu_kuota` | Status PO tidak konsisten | US-53 | |
-| 6 | `v_harga_pakai` memakai `case` dengan dua cabang sama; `kode_po` dari `random()` bisa bentrok | Kode membingungkan & risiko duplikat | US-21 | |
-| 7 | Kolom `produk.supplier_id` ikut terbaca publik bila memakai `select("*")` | Kunci internal supplier terekspos | US-07, US-15 (kolom eksplisit) | |
-| 8 | FK `po_pesanan.produk_id` bersifat `restrict` | Hapus barang ber-PO gagal | US-10 | |
-| 9 | `foto_url` data awal (`/produk/kopi.svg`, dst.) tidak cocok dengan nama barang | Foto salah di katalog | US-29 | |
+| 1 | Policy `supplier_kelola_produk_sendiri` (`for all`) memungkinkan supplier mengubah `status_tayang`, `kuota_terkumpul`, `dp_persen` | Supplier bisa menayangkan sendiri/memanipulasi kuota | US-08 (trigger) | Selesai (kode & blok `-- US-08` di `docs/schema.sql`) |
+| 2 | Policy `umkm_buat_po_sendiri` mengizinkan `insert` langsung ke `po_pesanan` | UMKM bisa membuat PO dengan DP/harga sendiri | US-53 | Belum (policy sudah dihapus di skema dasar) |
+| 3 | Policy `admin_kelola_semua_produk` termasuk `insert` | Admin bisa menambah barang atas nama supplier (melanggar PRD) | US-52 | Belum (policy terpisah sudah ada di skema dasar) |
+| 4 | `proses_simulasi_dp_po` memakai `auth.uid()`, padahal checkout terjadi sebelum login | DP tidak bisa diproses saat checkout pertama | US-21 (`proses_checkout_dp`) | Belum |
+| 5 | Saat kuota 100%, hanya PO terakhir yang jadi `kuota_100`; PO lain tetap `menunggu_kuota` | Status PO tidak konsisten | US-53 | Belum |
+| 6 | `v_harga_pakai` memakai `case` dengan dua cabang sama; `kode_po` dari `random()` bisa bentrok | Kode membingungkan & risiko duplikat | US-21 | Belum |
+| 7 | Kolom `produk.supplier_id` ikut terbaca publik bila memakai `select("*")` | Kunci internal supplier terekspos | US-07, US-15 (kolom eksplisit) | Selesai (`KOLOM_PRODUK_PUBLIK` di `lib/produk.js`) |
+| 8 | FK `po_pesanan.produk_id` bersifat `restrict` | Hapus barang ber-PO gagal | US-10 | Selesai (`hapusProduk` tangkap `23503`) |
+| 9 | `foto_url` data awal (`/produk/kopi.svg`, dst.) tidak cocok dengan nama barang | Foto salah di katalog | US-29 | Belum |

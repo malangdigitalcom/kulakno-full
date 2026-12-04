@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { panggilGemini, sanitasiTeksTanpaSupplier } from "@/lib/gemini";
 import { requireActionRole } from "@/lib/supabase/server";
+
+const batasRateAiPerUser = new Map();
 
 function normalisasiAngkaBulat(nilai) {
   const bersih = String(nilai ?? "").replace(/[^\d-]/g, "");
@@ -253,4 +256,134 @@ export async function ubahProduk(produkId, stateSebelumnya, formData) {
   revalidatePath("/");
   revalidatePath(`/produk/${idProduk}`);
   redirect("/supplier");
+}
+
+export async function hapusProduk(produkId) {
+  const auth = await requireActionRole("supplier");
+  if (!auth.ok) {
+    return { ok: false, error: auth.error };
+  }
+
+  const { supabase, supplier } = auth;
+  if (!supplier || supplier.status_verifikasi !== "terverifikasi" || supplier.izin_upload !== true) {
+    return {
+      ok: false,
+      error: "Akun supplier Anda belum terverifikasi atau izin upload dinonaktifkan.",
+    };
+  }
+
+  const idProduk = Number(produkId);
+  if (!Number.isSafeInteger(idProduk) || idProduk <= 0) {
+    return { ok: false, error: "ID barang tidak valid." };
+  }
+
+  const { data: produk } = await supabase
+    .from("produk")
+    .select("id, nama, supplier_id")
+    .eq("id", idProduk)
+    .eq("supplier_id", supplier.id)
+    .maybeSingle();
+
+  if (!produk) {
+    return { ok: false, error: "Barang tidak ditemukan atau bukan milik Anda." };
+  }
+
+  const { error } = await supabase
+    .from("produk")
+    .delete()
+    .eq("id", idProduk)
+    .eq("supplier_id", supplier.id);
+
+  if (error) {
+    if (error.code === "23503") {
+      return {
+        ok: false,
+        error: "Barang sudah punya PO, nonaktifkan saja (minta Admin Kulakno menonaktifkan status tayang).",
+      };
+    }
+    return {
+      ok: false,
+      error: "Gagal menghapus barang dari database. Silakan coba lagi.",
+    };
+  }
+
+  revalidatePath("/supplier");
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath(`/produk/${idProduk}`);
+
+  return {
+    ok: true,
+    message: `Barang "${produk.nama}" berhasil dihapus.`,
+  };
+}
+
+export async function buatDeskripsiAI(stateSebelumnya, formData) {
+  const auth = await requireActionRole(["supplier", "admin"]);
+  if (!auth.ok) {
+    return { error: auth.error, deskripsi: null };
+  }
+
+  const { user, profil, supplier } = auth;
+  if (
+    profil.role === "supplier" &&
+    (!supplier || supplier.status_verifikasi !== "terverifikasi" || supplier.izin_upload !== true)
+  ) {
+    return {
+      error: "Hanya supplier terverifikasi dengan izin upload aktif yang dapat memakai generator AI.",
+      deskripsi: null,
+    };
+  }
+
+  const nama = String(formData.get("nama") ?? "").trim();
+  const kategori = String(formData.get("kategori") ?? "").trim();
+  const satuan = String(formData.get("satuan") ?? "").trim();
+  const keunggulan = String(formData.get("keunggulan_grosir") ?? "").trim();
+
+  if (nama.length < 3 || nama.length > 120) {
+    return {
+      error: "Isi nama barang (3–120 karakter) terlebih dahulu sebelum membuat deskripsi AI.",
+      deskripsi: null,
+    };
+  }
+  if (!kategori || kategori.length > 60) {
+    return {
+      error: "Isi kategori barang terlebih dahulu.",
+      deskripsi: null,
+    };
+  }
+
+  const sekarang = Date.now();
+  const riwayat = (batasRateAiPerUser.get(user.id) ?? []).filter((t) => sekarang - t < 5 * 60 * 1000);
+  if (riwayat.length >= 10) {
+    return {
+      error: "Terlalu banyak permintaan deskripsi AI. Tunggu beberapa menit sebelum mencoba lagi.",
+      deskripsi: null,
+    };
+  }
+  riwayat.push(sekarang);
+  batasRateAiPerUser.set(user.id, riwayat);
+
+  const systemInstruction =
+    "Kamu asisten katalog Kulakno (platform group-buying bahan baku & kemasan kuliner UMKM Malang). " +
+    "Tulis tepat 2-3 kalimat deskripsi produk yang informatif dan profesional dalam bahasa Indonesia. " +
+    "Sebutkan manfaat efisiensi harga grosir ketika kuota kolektif mencapai 100%. " +
+    "DILARANG KERAS menyebut merek dagang tertentu, nama supplier, nama pabrik, nama usaha pemasok, nomor telepon/WhatsApp, tautan, atau alamat gudang.";
+
+  const prompt = [
+    `Nama bahan baku/kemasan: ${nama}`,
+    `Kategori: ${kategori}`,
+    satuan ? `Satuan: ${satuan}` : "",
+    keunggulan ? `Catatan keunggulan: ${keunggulan.slice(0, 200)}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const hasil = await panggilGemini({ systemInstruction, prompt, timeoutMs: 15000 });
+  if (!hasil.ok) {
+    return { error: hasil.error, deskripsi: null };
+  }
+
+  const deskripsiBersih = sanitasiTeksTanpaSupplier(hasil.text, supplier?.nama_usaha);
+  return { error: null, deskripsi: deskripsiBersih };
 }

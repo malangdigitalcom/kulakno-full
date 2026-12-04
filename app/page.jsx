@@ -1,35 +1,46 @@
+import { redirect } from "next/navigation";
+import FilterKatalog from "@/components/FilterKatalog";
 import KartuProduk from "@/components/KartuProduk";
-import { KOLOM_PRODUK_PUBLIK } from "@/lib/produk";
-import { buatClientPublik } from "@/lib/supabase/server";
+import Paginasi, { buatUrlHalaman } from "@/components/Paginasi";
+import { ambilKatalogPublik } from "@/lib/katalog";
 import { toko } from "@/lib/toko";
 
 export const dynamic = "force-dynamic";
 
-export default async function HalamanKatalog() {
-  let daftarProduk = [];
-  let pesanError = null;
+export default async function HalamanKatalog({ searchParams }) {
+  const sp = await searchParams;
+  const q = String(sp?.q ?? "").trim();
+  const kategori = String(sp?.kategori ?? "").trim();
+  const urut = String(sp?.urut ?? "rekomendasi").trim();
+  const halamanReq = Math.max(1, Number.parseInt(String(sp?.halaman ?? "1"), 10) || 1);
 
-  try {
-    const supabase = buatClientPublik();
-    const { data, error } = await supabase
-      .from("produk")
-      .select(KOLOM_PRODUK_PUBLIK)
-      .in("status_tayang", ["aktif", "kuota_tercapai"])
-      .order("urutan", { ascending: true })
-      .order("created_at", { ascending: false });
+  const {
+    daftarProduk,
+    daftarKategori,
+    totalProduk,
+    halaman,
+    totalHalaman,
+    urut: urutValid,
+    pesanError,
+  } = await ambilKatalogPublik({
+    q,
+    kategori,
+    urut,
+    halaman: halamanReq,
+    perHalaman: 12,
+  });
 
-    if (error) {
-      pesanError =
-        "Gagal mengambil daftar produk dari database. Silakan muat ulang halaman atau coba lagi nanti.";
-    } else {
-      daftarProduk = data ?? [];
-    }
-  } catch (err) {
-    pesanError =
-      err?.message?.startsWith("Konfigurasi Supabase")
-        ? err.message
-        : "Gagal terhubung ke database produk. Silakan muat ulang halaman atau coba lagi nanti.";
+  if (!pesanError && totalProduk > 0 && halaman > totalHalaman) {
+    redirect(
+      buatUrlHalaman("/", totalHalaman, {
+        q,
+        kategori,
+        urut: urutValid !== "rekomendasi" ? urutValid : "",
+      })
+    );
   }
+
+  const adaFilter = Boolean(q || kategori);
 
   return (
     <>
@@ -48,6 +59,14 @@ export default async function HalamanKatalog() {
         <h2 id="judul-produk" className="text-xl font-bold">
           Katalog &amp; kuota bahan baku
         </h2>
+        <FilterKatalog
+          actionPath="/"
+          q={q}
+          kategori={kategori}
+          urut={urutValid}
+          daftarKategori={daftarKategori}
+          totalHasil={totalProduk}
+        />
         {pesanError ? (
           <p
             role="alert"
@@ -57,14 +76,26 @@ export default async function HalamanKatalog() {
           </p>
         ) : daftarProduk.length === 0 ? (
           <p className="rounded-lg border border-garis bg-permukaan px-4 py-6 text-sm text-teks-lembut">
-            Belum ada produk
+            {adaFilter ? "Tidak ada barang yang cocok" : "Belum ada produk"}
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-            {daftarProduk.map((produk) => (
-              <KartuProduk key={produk.id} produk={produk} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+              {daftarProduk.map((produk) => (
+                <KartuProduk key={produk.id} produk={produk} />
+              ))}
+            </div>
+            <Paginasi
+              actionPath="/"
+              halaman={halaman}
+              totalHalaman={totalHalaman}
+              params={{
+                q,
+                kategori,
+                urut: urutValid !== "rekomendasi" ? urutValid : "",
+              }}
+            />
+          </>
         )}
       </section>
     </>

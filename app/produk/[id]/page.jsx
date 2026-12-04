@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import TombolWhatsApp from "@/components/TombolWhatsApp";
+import PemesananProduk from "@/components/PemesananProduk";
 import { formatRupiah } from "@/lib/format";
 import { hitungRingkasanKuota, KOLOM_PRODUK_PUBLIK } from "@/lib/produk";
 import { buatClientPublik } from "@/lib/supabase/server";
@@ -126,7 +126,7 @@ export default async function HalamanDetailProduk({ params }) {
         <p className="max-w-prose leading-relaxed text-teks-lembut">
           {produk.deskripsi || "Produk bahan baku/kemasan kuliner group-buying melalui Kulakno."}
         </p>
-        <TombolWhatsApp produk={produk} />
+        <PemesananProduk produk={produk} />
       </div>
     </article>
   );
