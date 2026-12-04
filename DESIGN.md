@@ -1,51 +1,38 @@
-# Panduan Tampilan
+# Desain Sistem & Antarmuka — Kulakno
 
-Ikuti panduan ini setiap kali membuat atau mengubah tampilan, supaya semua halaman terlihat konsisten. Untuk menyesuaikan dengan usahamu, ganti nilai warna di `app/globals.css` (bagian `@theme`) dan isi `lib/toko.js`.
+## 1. Gambaran Umum & Identitas Visual
+**Kulakno** adalah platform *group-buying* bahan baku dan kemasan untuk pelaku usaha kuliner di Malang dan sekitarnya. Tampilan antarmuka dirancang agar jelas, tepercaya, dan hemat langkah bagi pelaku UMKM yang membandingkan harga normal vs harga grosir, memantau progres kuota menuju **100%**, serta melakukan transaksi dengan skema **DP + COD**.
 
-## Warna
+- **Nada Visual:** Bersih, hangat, tegas, dan operasional—menekankan transparansi angka kuota, sisa slot, rincian DP/COD, serta keamanan alur transaksi.
+- **Mode Tampilan:** Mendukung mode terang dan gelap (`US-25`) dengan kontras teks yang terjaga pada kedua mode.
+- **Anti-Bypass Visual:** Nama asli usaha/pabrik, kontak langsung, merek dagang lokal, dan alamat gudang supplier tidak pernah ditampilkan pada kartu katalog, halaman detail, maupun tampilan UMKM.
 
-| Token | Nilai awal | Dipakai untuk |
-| --- | --- | --- |
-| `latar` | `#ffffff` | Latar halaman dan kartu |
-| `permukaan` | `#f1f5f2` | Latar bagian sekunder, footer, kepala tabel |
-| `garis` | `#dde5e0` | Garis tepi dan pemisah |
-| `teks` | `#1b2420` | Teks utama |
-| `teks-lembut` | `#5b6a62` | Teks pendukung: kategori, keterangan |
-| `utama` | `#1f6b4f` | Tombol utama, tautan aktif, nama toko |
-| `utama-gelap` | `#154d39` | Tombol utama saat disorot |
-| `harga` / `harga-latar` | `#7a4e09` / `#fbefd8` | Label harga |
-| `bahaya` | `#b42318` | Aksi hapus dan pesan error |
+## 2. Arsitektur Halaman & Rute
+- **Landing Page Publik (`/`):**
+  - Halaman paling pertama yang dibuka pengunjung tanpa login.
+  - Baris navigasi/header atas memiliki tombol aksi cepat di pojok untuk **Login** dan **Cek Kuota** (mengarah/menyorot progres kuota 100%).
+  - Menampilkan katalog bahan baku & kemasan dari database, harga normal vs harga grosir, progres kuota menuju **100%**, sisa slot, filter kategori, pencarian, dan urutan (`US-01`, `US-11`, `US-15`).
+- **Halaman Detail Produk (`/produk/[id]`):**
+  - Menampilkan galeri foto, kategori, nama, satuan, harga normal vs harga grosir, target & progres kuota 100%, sisa slot, pilihan varian/kuantitas, kalkulasi DP + COD, tombol pesan WhatsApp (`US-02`, `US-03`, `US-12`, `US-18`, `US-48`), ulasan (`US-38`), dan tanya jawab AI (`US-50`).
+- **Halaman Login & Onboarding UMKM:**
+  - Pengunjung/UMKM dapat memilih barang, mengisi data usaha serta pembuatan/pengaktifan akun saat *checkout*, lalu diarahkan ke halaman login agar masuk dengan sesi resmi (`US-04`, `US-21`).
+  - Login memverifikasi role di server dan mengarahkan pengguna ke dashboard sesuai role.
+- **Dashboard UMKM (`/umkm`):**
+  - Terproteksi login & role `umkm`.
+  - Menampilkan daftar PO/pesanan milik UMKM, progres kuota 100%, status PO, nominal **DP** terkonfirmasi, sisa tagihan **COD** saat serah terima, serta tetap menyediakan akses **Katalog & Kuota Bahan Baku** di dalam dashboard (`US-06`, `US-21`).
+- **Dashboard Supplier (`/supplier`):**
+  - Terproteksi login & role `supplier` (serta status verifikasi/izin upload sesuai aturan).
+  - Menampilkan daftar barang pasokan milik sendiri, progres kuota 100%, form tambah/ubah/hapus barang, unggah foto/AI deskripsi, dan rekap PO terkait (`US-07`–`US-10`, `US-14`, `US-29`, `US-51`).
+- **Panel Admin (`/admin`):**
+  - Terproteksi login & role `admin`.
+  - Menyediakan ringkasan operasional, kontrol izin tayang/upload barang (tanpa menginput barang baru atas nama supplier), pengelolaan status PO & pelunasan **COD** saat serah terima, verifikasi supplier/akun, kategori, banner, pengaturan toko/WA, moderasi ulasan, log aktivitas, dan ekspor CSV (`US-06`, `US-30`–`US-35`, `US-39`, `US-41`–`US-45`, `US-47`, `US-52`, `US-53`).
 
-Pakai sebagai kelas Tailwind, misalnya `bg-utama`, `text-teks-lembut`, `border-garis`. Jangan menulis kode warna langsung di kelas.
+## 3. Komponen Utama & Pola Interaksi
+- **Kartu Produk (`KartuProduk`):** Memuat foto utama, badge status kuota (misalnya `Kuota 100%`, `Hampir Penuh`), kategori, nama barang, satuan, harga grosir & harga normal, *progress bar* menuju 100%, serta sisa slot.
+- **Panel Kalkulasi DP + COD:** Menampilkan total harga grosir berdasarkan jumlah slot/varian, nominal **DP** untuk mengunci slot (simulasi pembayaran non-gateway), dan sisa pelunasan **COD** saat serah terima barang.
+- **Kontrol Status & Umpan Balik:** Setiap aksi mutasi menampilkan status *loading* yang jelas, pesan error per field atau ringkasan yang ramah, serta konfirmasi sebelum aksi destruktif (seperti menghapus barang atau mengunci status PO/COD).
 
-## Huruf
-
-- Satu jenis huruf: Plus Jakarta Sans.
-- Judul halaman: `text-2xl` sampai `text-5xl`, `font-extrabold`.
-- Teks biasa: ukuran bawaan, panjang baris maksimal sekitar 70 karakter (`max-w-prose`).
-- Tulisan memakai huruf kecil biasa (sentence case), bukan HURUF BESAR semua.
-
-## Komponen
-
-Gunakan komponen yang sudah ada sebelum membuat yang baru:
-
-| Komponen | Fungsi |
-| --- | --- |
-| `Tombol` | Tombol dan tautan berbentuk tombol (varian `utama`, `garis`, `bahaya`) |
-| `Input` | Kolom isian beserta label, termasuk textarea |
-| `KartuProduk` | Kartu di katalog |
-| `TabelProduk` | Daftar produk di halaman admin |
-| `FormProduk` | Form tambah dan ubah produk |
-| `NavAdmin` | Menu di halaman admin |
-
-## Tata letak
-
-- Lebar konten maksimal `max-w-5xl`, rata kiri.
-- Katalog: 2 kolom di HP, 3 kolom di layar lebar.
-- Selalu cek tampilan di lebar HP (sekitar 390 px).
-
-## Bahasa
-
-- Gunakan bahasa Indonesia yang singkat dan jelas.
-- Label tombol menyebut aksinya: "Simpan produk", bukan "Submit".
-- Pesan error menjelaskan apa yang salah dan cara memperbaikinya.
+## 4. Keamanan & Batasan Teknis
+- Seluruh akses ke `/admin`, `/supplier`, dan `/umkm` diperiksa di sisi server (`proxy.js` serta Server Component / Server Action / Route Handler).
+- Klien Supabase di browser tidak memakai *secret key* dan tidak menyimpan variabel rahasia dengan awalan `NEXT_PUBLIC_`.
+- Data sensitif supplier (`nama_usaha`, `kontak_wa`, `alamat_gudang`) tidak pernah dikirim ke *payload* publik maupun UMKM.
